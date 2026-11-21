@@ -237,7 +237,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <p id="rWarn" hidden style="font-size:13px;color:var(--warn)"></p>
       <details style="font-size:13px"><summary class="muted" style="cursor:pointer">Detector details (what the app hears)</summary>
         <p class="mono" id="rDbg" style="font-size:12px;margin-top:6px;color:var(--muted)">Hold a note to see the measurements.</p>
-        <p class="muted" style="font-size:12px;margin-top:4px">Fry = irregularity above 0.30, or above 0.22 with peakiness above 3.7 (checked up to D♯3). Whistle (C6 and up) = almost no 3rd overtone (3rd/2nd below 0.10) plus a 2nd overtone louder than the note (2nd/1st above 1.2), or from F6 up, or 3+ semitones above your usable top.</p>
+        <p class="muted" style="font-size:12px;margin-top:4px">Fry = irregularity above 0.30, or above 0.22 with peakiness above 3.7 (checked up to D♯3). The break tracker also watches for your voice flipping: a sudden jump up into whistle, or a clean tone suddenly turning into a rattle. Once you have flipped into whistle, notes from that point up count as whistle for you. Whistle (C6 and up) = almost no 3rd overtone (3rd/2nd below 0.10) plus a 2nd overtone louder than the note (2nd/1st above 1.2), or from F6 up, or 3+ semitones above your usable top.</p>
       </details>
       <div id="rTess" hidden class="tessbox">
         <div class="timer"><i id="rTessBar"></i></div>
@@ -540,7 +540,7 @@ function harmonicRichness(x, sr, f0) {
 //   falsetto/head voice at the same pitch had the note dominant (h2/h1 < 0.3) or a full set of
 //   overtones (3rd present). From F6 up, "no 3rd overtone" alone is enough, as it is above where
 //   male falsetto goes; also when 3+ semitones above the singer's own usable top.
-var REG_CTX = { useTop: null };
+var REG_CTX = { useTop: null, whistleFloor: null };
 function classifyRegister(m, aperLow, crest, h21, h32) {
   if (m <= 51 && aperLow != null) {
     if (aperLow > 0.3 || (aperLow > 0.22 && crest > 3.7)) return 'fry';
@@ -565,11 +565,70 @@ function heldNoteInfo(win, now, holdMs) {
   var w = win.filter(function (s) { return s.t >= now - holdMs && s.m != null && Math.abs(s.m - m) <= tol; });
   var med = function (k) { var v = w.map(function (s) { return s[k]; }).filter(function (v) { return v != null; }); return v.length ? median(v) : null; };
   var aper = med('aper'), crest = med('crest'), h21 = med('h21'), h32 = med('h32');
-  return { m: m, aper: aper, crest: crest, h21: h21, h32: h32, register: classifyRegister(m, aper, crest, h21, h32) };
+  var reg = classifyRegister(m, aper, crest, h21, h32);
+  if (reg === 'normal') {
+    // the singer's own register breaks: frames the break tracker placed in whistle or fry,
+    // or a note at/above where this voice has been heard flipping into whistle
+    var st = { fry: 0, whistle: 0 }; w.forEach(function (s) { if (s.state) st[s.state] = (st[s.state] || 0) + 1; });
+    if (st.whistle >= 0.5 * w.length) reg = 'whistle';
+    else if (st.fry >= 0.5 * w.length) reg = 'fry';
+    else if (REG_CTX.whistleFloor != null && m >= REG_CTX.whistleFloor - 0.5) reg = 'whistle';
+  }
+  return { m: m, aper: aper, crest: crest, h21: h21, h32: h32, register: reg };
 }
 
 // Comfortable zone (tessitura): the middle of where someone actually sings when singing easily.
 // pitches: MIDI values of voiced frames from relaxed singing. Returns {lo, hi} (20th-80th percentile).
+// ---- Register breaks ----
+// Experts hear where a voice "flips": the sound suddenly changes character compared with how the
+// same voice sounded a moment before. Comparing the voice with itself (not with fixed numbers)
+// also keeps this working on different microphones. Each frame compares the newest ~0.15 s with a
+// baseline of steady voice just before it (the baseline is frozen when a change starts):
+//  into whistle (B5 and up, pitch not falling): the overtone pattern flips: the 3rd overtone
+//   drops to under 40% of the baseline's, or the 2nd overtone grows to 3x the baseline's, the
+//   new sound looks like whistle (2nd overtone louder than the note, or F6 and up), and it lasts
+//   at least 0.2 s;
+//  into fry (D#3 and down): the pulses turn irregular (irregularity 2.5x the baseline and over
+//   0.15) and peakier (+0.4), lasting at least 0.3 s;
+//  back to normal: the voice drops back below the whistle floor, the pulses turn regular again,
+//   or a pause of 0.4 s.
+// The note where the voice flipped into whistle is kept as this singer's whistle floor.
+// Fry gets no pitch border, because fry and clean low notes share pitches (C2-F2 in tests).
+function BreakTracker() { this.state = 'normal'; this.hist = []; this.whistleFloor = null; this.lastVoiced = -1e9; this.pend = null; }
+BreakTracker.prototype.push = function (f) {
+  var t = f.t, self = this; this.hist.push(f);
+  while (this.hist.length && this.hist[0].t < t - 800) this.hist.shift();
+  if (f.m != null) this.lastVoiced = t;
+  else if (t - this.lastVoiced > 400) { this.state = 'normal'; this.pend = null; return this.state; }
+  var win = function (a, b) { return self.hist.filter(function (s) { return s.m != null && s.t >= t - a && s.t <= t - b; }); };
+  var med = function (arr, k) { var v = arr.map(function (s) { return s[k]; }).filter(function (x) { return x != null; }); return v.length ? median(v) : null; };
+  var A = win(150, 0); if (A.length < 6) return this.state;
+  var a = { m: med(A, 'm'), ap: med(A, 'aper'), cr: med(A, 'crest'), h21: med(A, 'h21'), h32: med(A, 'h32') };
+  var base = this.pend ? this.pend.base : null;
+  if (!base) {
+    var B = win(550, 200); if (B.length < 15) return this.state; // baseline must be steady voicing
+    base = { m: med(B, 'm'), ap: med(B, 'aper'), cr: med(B, 'crest'), h21: med(B, 'h21'), h32: med(B, 'h32') };
+  }
+  var cand = null;
+  if (this.state === 'normal') {
+    if (a.m >= 83 && a.m >= base.m - 0.5 && base.m >= 76 && a.h32 != null && base.h32 != null && a.h21 != null && base.h21 != null &&
+        (a.h32 < 0.4 * base.h32 || a.h21 > 3 * base.h21) && a.h32 < 0.3 && (a.h21 > 1 || a.m >= 89)) cand = 'whistle';
+    else if (a.m <= 51 && a.ap != null && base.ap != null && a.ap > 0.15 && a.ap > 2.5 * base.ap && a.cr != null && base.cr != null && a.cr > base.cr + 0.4) cand = 'fry';
+  }
+  if (cand) {
+    if (!this.pend || this.pend.state !== cand) this.pend = { state: cand, t0: t, base: base };
+    else if (t - this.pend.t0 >= (cand === 'fry' ? 300 : 200)) {
+      this.state = cand; this.pend = null;
+      if (cand === 'whistle') { var land = Math.round(a.m); this.whistleFloor = this.whistleFloor == null ? land : Math.min(this.whistleFloor, land); }
+    }
+    return this.state;
+  }
+  this.pend = null;
+  if (this.state === 'whistle' && a.m < (this.whistleFloor != null ? this.whistleFloor : 84) - 1) this.state = 'normal';
+  else if (this.state === 'fry' && (a.m > 53 || (a.ap != null && a.ap < 0.12))) this.state = 'normal';
+  return this.state;
+};
+
 function tessitura(pitches) {
   if (pitches.length < 60) return null;
   var s = pitches.slice().sort(function (a, b) { return a - b; });
@@ -668,6 +727,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   var css = getComputedStyle(document.documentElement);
   var C = {}; ['bg', 'panel2', 'line', 'fg', 'muted', 'coral', 'sky', 'good', 'warn', 'bad'].forEach(function (k) { C[k] = css.getPropertyValue('--' + k).trim(); });
   var store = { get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+  var savedBreaks = store.get('pitchlab.breaks'); if (savedBreaks && savedBreaks.whistleFloor != null) REG_CTX.whistleFloor = savedBreaks.whistleFloor;
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   // ---------- audio engine ----------
@@ -684,6 +744,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       var an = c.createAnalyser(); an.fftSize = 8192; /* ~170 ms buffer; the detector reads the newest ~120 ms */ src.connect(an);
       eng.src = src; eng.stream = stream; // keep the graph referenced
       eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.trail = []; eng.tracker = new PitchTracker();
+      eng.breaks = new BreakTracker(); eng.breaks.whistleFloor = REG_CTX.whistleFloor;
       $('micDot').classList.add('on'); $('micLabel').textContent = 'Listening'; $('micBtn').hidden = true;
       $('tunerHint').textContent = 'Sing or hum any note. The line shows your pitch over the last 6 seconds; dashed lines are the notes of the scale.';
       requestAnimationFrame(loop);
@@ -717,6 +778,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     last.aper = cands.aperLow;
     if (m != null && m >= 82) { var ot = overtoneRatios(win, sr, m2f(m)); last.h21 = ot.h21; last.h32 = ot.h32; }
     last.crest = m != null && m <= 52 ? crestFactor(win, sr) : null;
+    var st = eng.breaks.push(last); if (st !== 'normal') last.state = st;
+    if (eng.breaks.whistleFloor != null && eng.breaks.whistleFloor !== REG_CTX.whistleFloor) {
+      REG_CTX.whistleFloor = eng.breaks.whistleFloor; store.set('pitchlab.breaks', { whistleFloor: REG_CTX.whistleFloor });
+    }
     while (eng.trail.length && eng.trail[0].t < now - 8000) eng.trail.shift();
     eng.subs.forEach(function (fn) { fn(m, now); });
     render(now);
@@ -1018,7 +1083,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       if (!h) return;
       $('rDbg').textContent = noteName(h.m) + ' (' + m2f(h.m).toFixed(0) + ' Hz) → ' + REG[h.register][0] +
         (h.aper != null && h.m <= 51 ? ' · irregularity ' + h.aper.toFixed(2) : '') + (h.crest != null ? ' · peakiness ' + h.crest.toFixed(1) : '') +
-        (h.h21 != null && h.m >= 84 ? ' · 2nd/1st overtone ' + h.h21.toFixed(2) + ' · 3rd/2nd ' + (h.h32 == null ? '–' : h.h32.toFixed(2)) : '');
+        (h.h21 != null && h.m >= 84 ? ' · 2nd/1st overtone ' + h.h21.toFixed(2) + ' · 3rd/2nd ' + (h.h32 == null ? '–' : h.h32.toFixed(2)) : '') +
+        ' · break tracker: ' + (eng.breaks ? eng.breaks.state : '–') + (REG_CTX.whistleFloor != null ? ' · your whistle starts ≈ ' + noteName(REG_CTX.whistleFloor) : '');
       $('rNowReg').className = 'pill ' + REG[h.register][1]; $('rNowReg').textContent = REG[h.register][0];
       if (rng.test === 'use' && (h.register === 'fry' || h.register === 'whistle')) {
         $('rWarn').textContent = 'That sounded like ' + (h.register === 'fry' ? 'vocal fry' : 'whistle register') + ', so it doesn\'t count toward your usable range. It does count in the absolute range test.';
@@ -1065,7 +1131,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   };
   $('rSkip').onclick = function () { if (rng && rng.step === 'tess') finishTess(true); };
   $('rReset').onclick = function () {
-    saved.abs = null; saved.use = null; REG_CTX.useTop = null; store.set('pitchlab.abs', null); store.set('pitchlab.range', null);
+    saved.abs = null; saved.use = null; REG_CTX.useTop = null;
+    REG_CTX.whistleFloor = null; if (eng.breaks) eng.breaks.whistleFloor = null; store.set('pitchlab.breaks', null);
+    store.set('pitchlab.abs', null); store.set('pitchlab.range', null);
     rebuildPresets(); showResults();
   };
   function finishTess(skipped) {
@@ -1150,6 +1218,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     lg.push(U
       ? [USE_COL, 'Usable range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. Notes you can sing on, chest to head voice.']
       : [USE_COL, 'Usable range', 'Not measured yet', 'Run the Usable range test above to add it, along with your comfortable zone and voice type.']);
+    if (REG_CTX.whistleFloor != null) lg.push([C.coral, 'Whistle break', 'From about ' + noteName(REG_CTX.whistleFloor), 'Where your voice was heard flipping up into whistle register. Notes from here up count as whistle for you.']);
     if (U) lg.push([C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi) + '. ' + (U.est ? 'Estimated from your usable range (step 3 was skipped).' : 'Measured from your easy singing.')]);
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
     $('rCap').textContent = 'Yellow keys: absolute range only. Blue keys: usable range (always inside the absolute range). Green underline: comfortable zone.' + (vt ? ' Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').' : '');
