@@ -96,6 +96,7 @@ ul.tips{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:
 .testbar .v.empty{font:500 13px var(--body);color:var(--muted)}
 .testbar .s{font-size:12px;color:var(--muted)}
 .testbar .go{font:600 13px var(--body);color:var(--sky);margin-top:4px}
+.testbar.abs .go{color:var(--warn)}
 .run{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);padding-top:14px}
 .legend{display:grid;gap:8px}
 .lg{display:grid;grid-template-columns:14px 1fr;gap:10px;align-items:start;background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:13px}
@@ -466,7 +467,9 @@ function pyinCandidates(x, sr) {
   // (above a few % of the candidate), the sound repeats at that lower rate, so that is the pitch.
   hi.forEach(function (c) {
     if (c.m < 84) return;
-    var f = m2f(c.m); if (goertzelPow(x, sr, f / 2) > 0.03 * goertzelPow(x, sr, f)) c.m -= 12;
+    // above C7 even a faint lower tone counts: a held whistle that measured as a pure F#7 with only
+    // 0.3-2% energy at F#6 was confirmed by the singer to be his normal (F#6) whistle
+    var f = m2f(c.m); if (goertzelPow(x, sr, f / 2) > (c.m >= 96 ? 0.003 : 0.03) * goertzelPow(x, sr, f)) c.m -= 12;
   });
   var loLen = Math.min(x.length, Math.round(sr * 0.1)), D = Math.max(1, Math.floor(sr / 11025)), n = Math.floor(loLen / D);
   var off = x.length - n * D, dec = new Float32Array(n), i, k;
@@ -940,7 +943,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   //  USABLE: notes you can really sing on (chest, mix, head voice/falsetto), then the comfortable zone.
   // Each test has its own "lowest" and "highest" step, and a step only records notes for its own end,
   // so a higher note held while looking for the lowest note can never become the highest note.
-  var REG = { fry: ['vocal fry', 'fry'], 'maybe-fry': ['fry?', 'maybe'], whistle: ['whistle', 'whistle'], 'maybe-whistle': ['whistle?', 'maybe'], normal: ['singing voice', ''] };
+  var REG = { fry: ['vocal fry', 'fry'], 'maybe-fry': ['vocal fry', 'fry'], whistle: ['whistle', 'whistle'], 'maybe-whistle': ['whistle', 'whistle'], normal: ['singing voice', ''] };
   var ABS_COL = C.warn, ABS_BLACK = '#a8822a', USE_COL = C.sky, USE_BLACK = '#2f86b8';
   var TESTS = {
     abs: {
@@ -962,7 +965,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   function spanParts(lo, hi) { var s = hi - lo; return { s: s, o: Math.floor(s / 12), r: s % 12 }; }
   // size as decimal octaves plus the total semitones, e.g. "2.7 oct · 32 semitones"
   function shortSpan(lo, hi) { return ((hi - lo) / 12).toFixed(1) + ' oct'; }
-  function spanText(lo, hi) { var s = hi - lo; return shortSpan(lo, hi) + ' · ' + s + (s === 1 ? ' semitone' : ' semitones'); }
+  function spanText(lo, hi) { var s = hi - lo; return shortSpan(lo, hi) + ' - ' + s + (s === 1 ? ' semitone' : ' semitones'); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function regTag(reg) { return reg === 'fry' ? ' (fry)' : reg === 'maybe-fry' ? ' (fry?)' : reg === 'whistle' ? ' (whistle)' : reg === 'maybe-whistle' ? ' (whistle?)' : ''; }
 
@@ -1003,7 +1006,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var hi = rng.hiHeld.filter(counts).sort(function (p, q) { return p.n - q.n; });
     return { lo: lo[0], hi: hi[hi.length - 1] };
   }
-  function pill(reg) { if (rng && rng.test === 'abs') return ''; var r = REG[effReg(reg)]; return '<span class="pill ' + r[1] + '">' + r[0] + '</span>'; }
+  // the held cells show only the notes; "Holding now" shows the register
+  function pill(reg) { if (rng) return ''; var r = REG[effReg(reg)]; return '<span class="pill ' + r[1] + '">' + r[0] + '</span>'; }
 
   eng.subs.push(function (m, now) {
     if (tab !== 'range' || !rng) return;
