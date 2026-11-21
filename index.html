@@ -236,7 +236,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <p id="rWarn" hidden style="font-size:13px;color:var(--warn)"></p>
       <details style="font-size:13px"><summary class="muted" style="cursor:pointer">Detector details (what the app hears)</summary>
         <p class="mono" id="rDbg" style="font-size:12px;margin-top:6px;color:var(--muted)">Hold a note to see the measurements.</p>
-        <p class="muted" style="font-size:12px;margin-top:4px">Fry = irregularity above 0.30, or above 0.22 with peakiness above 3.7 (checked up to D♯3). Whistle = F♯6 or higher, or a pure tone 3+ semitones above your usable top.</p>
+        <p class="muted" style="font-size:12px;margin-top:4px">Fry = irregularity above 0.30, or above 0.22 with peakiness above 3.7 (checked up to D♯3). Whistle (C6 and up) = almost no 3rd overtone (3rd/2nd below 0.10) plus a 2nd overtone louder than the note (2nd/1st above 1.2), or from F6 up, or 3+ semitones above your usable top.</p>
       </details>
       <div id="rTess" hidden class="tessbox">
         <div class="timer"><i id="rTessBar"></i></div>
@@ -461,15 +461,12 @@ function pyinBand(x, sr, fmin, fmax, W) {
 function pyinCandidates(x, sr) {
   var hiLen = Math.min(x.length, Math.round(sr * 0.043)), hiW = Math.round(sr * 0.022);
   var hi = pyinBand(x.subarray(x.length - hiLen), sr, 60, 4800, hiW);
-  // Whistle octave fix: whistle is an almost pure tone, often with a faint tone an octave below it.
-  // YIN then reports the lower octave. If the component at 2f clearly dominates f and there is no
-  // 3rd harmonic (or 1.5f), the sound is a pure tone at 2f, not a voice at f. Measured on real whistle
-  // recordings: the true pitch was F#7-G7 while the tracker said F#6-G6.
+  // Whistle often has a 2nd overtone much louder than the note itself; YIN can then lock onto the
+  // overtone and read the note an octave too high. If a real component exists at half the frequency
+  // (above a few % of the candidate), the sound repeats at that lower rate, so that is the pitch.
   hi.forEach(function (c) {
-    if (c.m < 76) return;
-    var f = m2f(c.m); if (2 * f > sr * 0.45) return;
-    var p1 = goertzelPow(x, sr, f), p2 = goertzelPow(x, sr, 2 * f), p3 = goertzelPow(x, sr, 3 * f), ph = goertzelPow(x, sr, 1.5 * f);
-    if (p2 > 3 * p1 && p3 < 0.1 * p2 && ph < 0.1 * p2) c.m += 12;
+    if (c.m < 84) return;
+    var f = m2f(c.m); if (goertzelPow(x, sr, f / 2) > 0.03 * goertzelPow(x, sr, f)) c.m -= 12;
   });
   var loLen = Math.min(x.length, Math.round(sr * 0.1)), D = Math.max(1, Math.floor(sr / 11025)), n = Math.floor(loLen / D);
   var off = x.length - n * D, dec = new Float32Array(n), i, k;
@@ -535,17 +532,26 @@ function harmonicRichness(x, sr, f0) {
 //   low view) plus a peaky waveform (separate pulses with gaps). Clean low notes measured
 //   aper ~0.05 / crest ~3; fry aper ~0.45 / crest ~4-5, at the same pitches (C2-F2 overlap).
 //   Only checked up to D#3 (~155 Hz), the top of the low view.
-//  Whistle: the (octave-corrected) pitch is above where head voice and falsetto go (F#6+), or
-//   it is a pure tone at least 3 semitones above the singer's own measured usable top.
+//  Whistle (only from C6 up): its overtone pattern. On real recordings whistle had essentially no
+//   3rd overtone (h3/h2 < 0.1) and usually a 2nd overtone louder than the note (h2/h1 > 1.2);
+//   falsetto/head voice at the same pitch had the note dominant (h2/h1 < 0.3) or a full set of
+//   overtones (3rd present). From F6 up, "no 3rd overtone" alone is enough, as it is above where
+//   male falsetto goes; also when 3+ semitones above the singer's own usable top.
 var REG_CTX = { useTop: null };
-function classifyRegister(m, rich, aperLow, crest) {
+function classifyRegister(m, aperLow, crest, h21, h32) {
   if (m <= 51 && aperLow != null) {
     if (aperLow > 0.3 || (aperLow > 0.22 && crest > 3.7)) return 'fry';
     return 'normal';
   }
-  if (m >= 90) return 'whistle';
-  if (m >= 84 && rich != null && rich < 0.1 && REG_CTX.useTop != null && m >= REG_CTX.useTop + 3) return 'whistle';
+  if (m >= 84 && h32 != null && h32 < 0.1) {
+    if (h21 > 1.2 || m >= 89 || (REG_CTX.useTop != null && m >= REG_CTX.useTop + 3)) return 'whistle';
+  }
   return 'normal';
+}
+// Overtone ratios of a high note: 2nd/1st and 3rd/2nd (power), from the newest ~43 ms.
+function overtoneRatios(x, sr, f0) {
+  var p1 = goertzelPow(x, sr, f0), p2 = goertzelPow(x, sr, 2 * f0), p3 = 3 * f0 < sr * 0.45 ? goertzelPow(x, sr, 3 * f0) : 0;
+  return { h21: p1 > 0 ? p2 / p1 : null, h32: p2 > 0 ? p3 / p2 : null };
 }
 
 // Held note with its register clues. win entries: {t, m, rich, aper, crest}
@@ -555,8 +561,8 @@ function heldNoteInfo(win, now, holdMs) {
   var tol = m <= 51 ? 2 : 0.75;
   var w = win.filter(function (s) { return s.t >= now - holdMs && s.m != null && Math.abs(s.m - m) <= tol; });
   var med = function (k) { var v = w.map(function (s) { return s[k]; }).filter(function (v) { return v != null; }); return v.length ? median(v) : null; };
-  var rich = med('rich'), aper = med('aper'), crest = med('crest');
-  return { m: m, rich: rich, aper: aper, crest: crest, register: classifyRegister(m, rich, aper, crest) };
+  var aper = med('aper'), crest = med('crest'), h21 = med('h21'), h32 = med('h32');
+  return { m: m, aper: aper, crest: crest, h21: h21, h32: h32, register: classifyRegister(m, aper, crest, h21, h32) };
 }
 
 // Comfortable zone (tessitura): the middle of where someone actually sings when singing easily.
@@ -706,7 +712,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var m = path[path.length - 1];
     var last = eng.trail[eng.trail.length - 1];
     last.aper = cands.aperLow;
-    last.rich = m != null && m >= 78 ? harmonicRichness(win, sr, m2f(m)) : null;
+    if (m != null && m >= 82) { var ot = overtoneRatios(win, sr, m2f(m)); last.h21 = ot.h21; last.h32 = ot.h32; }
     last.crest = m != null && m <= 52 ? crestFactor(win, sr) : null;
     while (eng.trail.length && eng.trail[0].t < now - 8000) eng.trail.shift();
     eng.subs.forEach(function (fn) { fn(m, now); });
@@ -1008,7 +1014,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       if (!h) return;
       $('rDbg').textContent = noteName(h.m) + ' (' + m2f(h.m).toFixed(0) + ' Hz) → ' + REG[h.register][0] +
         (h.aper != null && h.m <= 51 ? ' · irregularity ' + h.aper.toFixed(2) : '') + (h.crest != null ? ' · peakiness ' + h.crest.toFixed(1) : '') +
-        (h.rich != null ? ' · overtones ' + h.rich.toFixed(2) : '');
+        (h.h21 != null && h.m >= 84 ? ' · 2nd/1st overtone ' + h.h21.toFixed(2) + ' · 3rd/2nd ' + (h.h32 == null ? '–' : h.h32.toFixed(2)) : '');
       $('rNowReg').className = 'pill ' + REG[h.register][1]; $('rNowReg').textContent = REG[h.register][0];
       if (rng.test === 'use' && (h.register === 'fry' || h.register === 'whistle')) {
         $('rWarn').textContent = 'That sounded like ' + (h.register === 'fry' ? 'vocal fry' : 'whistle register') + ', so it doesn\'t count toward your usable range. It does count in the absolute range test.';
