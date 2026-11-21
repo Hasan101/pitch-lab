@@ -234,6 +234,10 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <canvas class="trail" id="cRange"></canvas>
       <div class="row"><span class="muted" style="font-size:13px">Holding now: <b class="mono" id="rNow" style="color:var(--fg)">–</b></span> <span class="pill" id="rNowReg" hidden></span></div>
       <p id="rWarn" hidden style="font-size:13px;color:var(--warn)"></p>
+      <details style="font-size:13px"><summary class="muted" style="cursor:pointer">Detector details (what the app hears)</summary>
+        <p class="mono" id="rDbg" style="font-size:12px;margin-top:6px;color:var(--muted)">Hold a note to see the measurements.</p>
+        <p class="muted" style="font-size:12px;margin-top:4px">Fry = irregularity above 0.30, or above 0.22 with peakiness above 3.7 (checked up to D♯3). Whistle = F♯6 or higher, or a pure tone 3+ semitones above your usable top.</p>
+      </details>
       <div id="rTess" hidden class="tessbox">
         <div class="timer"><i id="rTessBar"></i></div>
         <p class="muted" id="rTessMsg" style="font-size:13px">Listening for 8 seconds of easy singing…</p>
@@ -457,6 +461,16 @@ function pyinBand(x, sr, fmin, fmax, W) {
 function pyinCandidates(x, sr) {
   var hiLen = Math.min(x.length, Math.round(sr * 0.043)), hiW = Math.round(sr * 0.022);
   var hi = pyinBand(x.subarray(x.length - hiLen), sr, 60, 4800, hiW);
+  // Whistle octave fix: whistle is an almost pure tone, often with a faint tone an octave below it.
+  // YIN then reports the lower octave. If the component at 2f clearly dominates f and there is no
+  // 3rd harmonic (or 1.5f), the sound is a pure tone at 2f, not a voice at f. Measured on real whistle
+  // recordings: the true pitch was F#7-G7 while the tracker said F#6-G6.
+  hi.forEach(function (c) {
+    if (c.m < 76) return;
+    var f = m2f(c.m); if (2 * f > sr * 0.45) return;
+    var p1 = goertzelPow(x, sr, f), p2 = goertzelPow(x, sr, 2 * f), p3 = goertzelPow(x, sr, 3 * f), ph = goertzelPow(x, sr, 1.5 * f);
+    if (p2 > 3 * p1 && p3 < 0.1 * p2 && ph < 0.1 * p2) c.m += 12;
+  });
   var loLen = Math.min(x.length, Math.round(sr * 0.1)), D = Math.max(1, Math.floor(sr / 11025)), n = Math.floor(loLen / D);
   var off = x.length - n * D, dec = new Float32Array(n), i, k;
   for (i = 0; i < n; i++) { var s = 0; for (k = 0; k < D; k++) s += x[off + i * D + k]; dec[i] = s / D; }
@@ -483,6 +497,20 @@ function pyinCandidates(x, sr) {
   return all;
 }
 
+// Power of one frequency in the newest ~43 ms (Hann-windowed Goertzel filter).
+function goertzelPow(x, sr, f) {
+  var n = Math.min(x.length, Math.round(sr * 0.043)), off = x.length - n, w = 2 * Math.cos(2 * Math.PI * f / sr), s1 = 0, s2 = 0;
+  for (var i = 0; i < n; i++) { var s0 = x[off + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1))) + w * s1 - s2; s2 = s1; s1 = s0; }
+  return s1 * s1 + s2 * s2 - w * s1 * s2;
+}
+// Peakiness of the newest 50 ms: peak / RMS. Vocal fry is a train of separate sharp pulses with
+// near-silence between them, so it is much peakier (~4-5) than a clean low note (~3).
+function crestFactor(x, sr) {
+  var n = Math.min(x.length, Math.round(sr * 0.05)), off = x.length - n, pk = 0, s = 0;
+  for (var i = off; i < x.length; i++) { var v = Math.abs(x[i]); if (v > pk) pk = v; s += v * v; }
+  var r = Math.sqrt(s / n); return r > 0 ? pk / r : 0;
+}
+
 // Overtone strength: power in harmonics 2-6 relative to the fundamental, measured with Goertzel
 // filters on the newest ~43 ms. Whistle register is close to a pure tone (very low value);
 // head voice and falsetto keep clear overtones.
@@ -501,30 +529,34 @@ function harmonicRichness(x, sr, f0) {
   return h / pw[0];
 }
 
-// Register of one held note, from pitch plus two clues. Returns 'fry', 'whistle', 'normal',
-// or 'maybe-fry' / 'maybe-whistle' near the boundary, where the app asks the singer to confirm.
-function classifyRegister(m, rich, aperLow) {
-  if (m >= 81) { // A5 and up: whistle is possible
-    if (rich != null && rich < 0.01 && m >= 84) return 'whistle';
-    if (rich != null && rich < 0.05) return 'maybe-whistle';
+// Register of one held note: 'fry', 'whistle' or 'normal'. Tuned on real recordings
+// (clean low notes vs fry, falsetto vs whistle) over half-second held windows.
+//  Fry is decided by HOW the voice vibrates, not by pitch: irregular pulses (aperiodicity of the
+//   low view) plus a peaky waveform (separate pulses with gaps). Clean low notes measured
+//   aper ~0.05 / crest ~3; fry aper ~0.45 / crest ~4-5, at the same pitches (C2-F2 overlap).
+//   Only checked up to D#3 (~155 Hz), the top of the low view.
+//  Whistle: the (octave-corrected) pitch is above where head voice and falsetto go (F#6+), or
+//   it is a pure tone at least 3 semitones above the singer's own measured usable top.
+var REG_CTX = { useTop: null };
+function classifyRegister(m, rich, aperLow, crest) {
+  if (m <= 51 && aperLow != null) {
+    if (aperLow > 0.3 || (aperLow > 0.22 && crest > 3.7)) return 'fry';
     return 'normal';
   }
-  // below A2: clean chest voice measures ~0.1-0.2 aperiodicity, vocal fry ~0.5
-  if (m < 45 && aperLow > 0.45) return 'fry';
-  if (m < 45 && aperLow > 0.3) return 'maybe-fry';
-  if (m < 36) return 'maybe-fry';   // below C2 but regular: very rare outside fry (or a true "oktavist" bass)
+  if (m >= 90) return 'whistle';
+  if (m >= 84 && rich != null && rich < 0.1 && REG_CTX.useTop != null && m >= REG_CTX.useTop + 3) return 'whistle';
   return 'normal';
 }
 
-// Held note with its register clues. win entries: {t, m, rich, aper}
+// Held note with its register clues. win entries: {t, m, rich, aper, crest}
 function heldNoteInfo(win, now, holdMs) {
   holdMs = holdMs || 500;
   var m = heldNote(win, now, holdMs); if (m == null) return null;
-  var w = win.filter(function (s) { return s.t >= now - holdMs && s.m != null && Math.abs(s.m - m) <= 0.75; });
-  var rs = w.map(function (s) { return s.rich; }).filter(function (v) { return v != null; });
-  var ap = w.map(function (s) { return s.aper; }).filter(function (v) { return v != null; });
-  var rich = rs.length ? median(rs) : null, aper = ap.length ? median(ap) : 0;
-  return { m: m, rich: rich, aper: aper, register: classifyRegister(m, rich, aper) };
+  var tol = m <= 51 ? 2 : 0.75;
+  var w = win.filter(function (s) { return s.t >= now - holdMs && s.m != null && Math.abs(s.m - m) <= tol; });
+  var med = function (k) { var v = w.map(function (s) { return s[k]; }).filter(function (v) { return v != null; }); return v.length ? median(v) : null; };
+  var rich = med('rich'), aper = med('aper'), crest = med('crest');
+  return { m: m, rich: rich, aper: aper, crest: crest, register: classifyRegister(m, rich, aper, crest) };
 }
 
 // Comfortable zone (tessitura): the middle of where someone actually sings when singing easily.
@@ -561,6 +593,9 @@ PitchTracker.prototype.push = function (cands) {
   }
   var lu = Math.log(Math.max(1e-12, (1 - Math.min(1, tot)) / nb));
   var V2 = new Float64Array(nb), U2 = new Float64Array(nb), bpf = new Int32Array(2 * nb), best = -Infinity;
+  // a rare large jump (a register flip, e.g. falsetto -> whistle, can leap more than an octave at once)
+  var gb = -Infinity, gbi = 0, lJump = Math.log(1e-3 / nb);
+  if (this.started) for (i = 0; i < nb; i++) { if (this.V[i] > gb) { gb = this.V[i]; gbi = i; } if (this.U[i] > gb) { gb = this.U[i]; gbi = nb + i; } }
   for (i = 0; i < nb; i++) {
     var lv = Math.log(obs[i] + 1e-5 / nb);
     if (!this.started) { V2[i] = lv; U2[i] = lu; bpf[i] = i; bpf[nb + i] = nb + i; continue; }
@@ -573,6 +608,7 @@ PitchTracker.prototype.push = function (cands) {
       var toU1 = uu + this.lStay + tr, toU2 = vv + this.lSw + tr;
       if (toU1 > bu) { bu = toU1; bui = nb + j; } if (toU2 > bu) { bu = toU2; bui = j; }
     }
+    if (gb + lJump > bv) { bv = gb + lJump; bvi = gbi; }
     V2[i] = bv + lv; U2[i] = bu + lu; bpf[i] = bvi; bpf[nb + i] = bui;
   }
   for (i = 0; i < nb; i++) { if (V2[i] > best) best = V2[i]; if (U2[i] > best) best = U2[i]; }
@@ -601,13 +637,18 @@ function heldNote(win, now, holdMs) {
   holdMs = holdMs || 500;
   var w = win.filter(function (s) { return s.t >= now - holdMs; });
   if (w.length < 8 || w[0].t > now - holdMs + 60) return null;
-  var raw = w.filter(function (s) { return s.m != null; }).map(function (s) { return s.m; });
-  if (raw.length < 0.7 * w.length) return null;
-  // light smoothing (median of 5 neighbouring frames, ~80 ms): fry jitters period to period,
-  // but the pitch you hear is the average
-  var v = raw.map(function (m, i) { return median(raw.slice(Math.max(0, i - 2), i + 3)); });
-  var med = median(v), near = v.filter(function (m) { return Math.abs(m - med) <= 0.5; });
-  return near.length >= 0.75 * v.length ? median(near) : null;
+  var vs = w.filter(function (s) { return s.m != null; }), raw = vs.map(function (s) { return s.m; });
+  // Vocal fry: the pulse rate genuinely wobbles (measured 0.5-2.5 semitones on real fry vs 0.1-0.6
+  // for clean low notes), so a steady creak counts as "held" with a wider tolerance; its pitch is
+  // the middle of the wobble. Fry-like = irregular pulses (aperiodicity of the low view).
+  var ap = vs.map(function (s) { return s.aper; }).filter(function (a) { return a != null; });
+  var fryish = ap.length > 5 && median(raw) <= 51 && median(ap) > 0.25;
+  if (raw.length < (fryish ? 0.6 : 0.7) * w.length) return null;
+  // light smoothing (median of neighbouring frames): the pitch you hear is the average
+  var hw = fryish ? 4 : 2;
+  var v = raw.map(function (m, i) { return median(raw.slice(Math.max(0, i - hw), i + hw + 1)); });
+  var tol = fryish ? 2 : 0.5, med = median(v), near = v.filter(function (m) { return Math.abs(m - med) <= tol; });
+  return near.length >= (fryish ? 0.7 : 0.75) * v.length ? median(near) : null;
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
@@ -666,6 +707,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var last = eng.trail[eng.trail.length - 1];
     last.aper = cands.aperLow;
     last.rich = m != null && m >= 78 ? harmonicRichness(win, sr, m2f(m)) : null;
+    last.crest = m != null && m <= 52 ? crestFactor(win, sr) : null;
     while (eng.trail.length && eng.trail[0].t < now - 8000) eng.trail.shift();
     eng.subs.forEach(function (fn) { fn(m, now); });
     render(now);
@@ -909,6 +951,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   var saved = { abs: store.get('pitchlab.abs'), use: store.get('pitchlab.range') };
   if (!saved.abs && saved.use && saved.use.alo != null) saved.abs = { lo: { n: saved.use.alo, reg: 'normal' }, hi: { n: saved.use.ahi, reg: 'normal' } };
   var rng = null;
+  REG_CTX.useTop = saved.use ? saved.use.hi : null;
 
   function spanParts(lo, hi) { var s = hi - lo; return { s: s, o: Math.floor(s / 12), r: s % 12 }; }
   // size as decimal octaves plus the total semitones, e.g. "2.7 oct · 32 semitones"
@@ -963,6 +1006,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       $('rNow').textContent = h ? noteName(h.m) : '–';
       $('rNowReg').hidden = !h || h.register === 'normal' || rng.test === 'abs';
       if (!h) return;
+      $('rDbg').textContent = noteName(h.m) + ' (' + m2f(h.m).toFixed(0) + ' Hz) → ' + REG[h.register][0] +
+        (h.aper != null && h.m <= 51 ? ' · irregularity ' + h.aper.toFixed(2) : '') + (h.crest != null ? ' · peakiness ' + h.crest.toFixed(1) : '') +
+        (h.rich != null ? ' · overtones ' + h.rich.toFixed(2) : '');
       $('rNowReg').className = 'pill ' + REG[h.register][1]; $('rNowReg').textContent = REG[h.register][0];
       if (rng.test === 'use' && (h.register === 'fry' || h.register === 'whistle')) {
         $('rWarn').textContent = 'That sounded like ' + (h.register === 'fry' ? 'vocal fry' : 'whistle register') + ', so it doesn\'t count toward your usable range. It does count in the absolute range test.';
@@ -1009,7 +1055,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   };
   $('rSkip').onclick = function () { if (rng && rng.step === 'tess') finishTess(true); };
   $('rReset').onclick = function () {
-    saved.abs = null; saved.use = null; store.set('pitchlab.abs', null); store.set('pitchlab.range', null);
+    saved.abs = null; saved.use = null; REG_CTX.useTop = null; store.set('pitchlab.abs', null); store.set('pitchlab.range', null);
     rebuildPresets(); showResults();
   };
   function finishTess(skipped) {
@@ -1058,7 +1104,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     if (!T) T = { lo: uLo + uspan * 0.25, hi: uLo + uspan * 0.7 };
     var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
     saved.use = { lo: uLo, hi: uHi, tlo: tLo, thi: tHi, est: est };
-    store.set('pitchlab.range', saved.use);
+    store.set('pitchlab.range', saved.use); REG_CTX.useTop = uHi;
     rebuildPresets(true);
     endTest('Done. Your usable range is ' + noteName(uLo) + ' to ' + noteName(uHi) + ', ' + spanText(uLo, uHi) + '. Pitch match can now use your comfortable zone.');
   }
