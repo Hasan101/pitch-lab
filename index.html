@@ -1260,16 +1260,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var ranked = VOICE_TYPES.map(function (v) { return { type: v, d: Math.abs(centre - (v.lo + v.hi) / 2) }; }).sort(function (a, b) { return a.d - b.d; });
     var vt = ranked[0].type, alts = ranked.slice(1).filter(function (x) { return x.d <= ranked[0].d + 2; }).slice(0, 2).map(function (x) { return x.type; });
     var lg = [
-      [USE_COL, 'Your range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. ' + rangeBand(U.hi - U.lo) + ' Every note you held steadily for 2 seconds counts.'],
-      [C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi) + '. ' + (U.est ? 'Estimated from your range (step 3 was skipped).' : 'Measured from your easy singing.')]
+      [USE_COL, 'Your range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi)],
+      [C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi)]
     ];
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
     $('rCap').textContent = 'Blue keys: your range. Green underline: comfortable zone. Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').';
-    var html;
+    // the explanations live here, under the two range boxes
+    var html = '<p><b>Your range:</b> ' + rangeBand(U.hi - U.lo) + ' Every note you held steadily for 2 seconds counts toward your range. Your comfortable zone was ' + (U.est ? 'estimated from your range, because step 3 was skipped.' : 'measured from your easy singing.') + '</p>';
     if (fromZone) {
-      html = '<h3>You are most likely a ' + vt.name + '</h3><p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + ', sits closest to a ' + vt.name + '. A ' + vt.name + ' is ' + vt.about + '.</p>';
+      html += '<h3>You are most likely a ' + vt.name + '</h3><p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + ', sits closest to a ' + vt.name + '. A ' + vt.name + ' is ' + vt.about + '.</p>';
     } else {
-      html = '<h3>Your voice is closest to a ' + vt.name + '</h3><p>You skipped the comfortable-zone step, so this is based on the middle of your range (' + noteName(centre) + '), which sits closest to a ' + vt.name + '. A ' + vt.name + ' is ' + vt.about + '. For a more reliable answer, run the test again and do step 3.</p>';
+      html += '<h3>Your voice is closest to a ' + vt.name + '</h3><p>You skipped the comfortable-zone step, so this is based on the middle of your range (' + noteName(centre) + '), which sits closest to a ' + vt.name + '. A ' + vt.name + ' is ' + vt.about + '. For a more reliable answer, run the test again and do step 3.</p>';
     }
     if (alts.length) html += '<p>' + alts.map(function (v) { return cap(v.name); }).join(' or ') + (alts.length > 1 ? ' are' : ' is') + ' also close: ' + alts.map(function (v) { return 'a ' + v.name + ' is ' + v.about; }).join('; ') + '.</p>';
     html += '<p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + (U.est ? ' (an estimate)' : '') + ', is where songs and exercises will feel easiest. Pick songs whose melody stays mostly inside it.</p>';
