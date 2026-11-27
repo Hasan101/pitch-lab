@@ -476,6 +476,16 @@ function pyinCandidates(x, sr) {
   // below B0 (31 Hz) a sound must still repeat somewhat (real fry measured irregularity 0.1-0.7;
   // breath, taps and handling noise 0.6-2.3), otherwise rumble would read as a very low note
   var noisy = lo.cmMin == null || lo.cmMin > 0.8, sub = f2m(31);
+  // Very low readings (E1 and below) are checked against the click count: the pitch of a rattly low
+  // sound is its number of clicks per second. When pulses alternate strong/weak, the detector can
+  // lock onto pairs of pulses and read half the real rate (in tests: A#0 while the clicks were C2).
+  // If the clicks come about twice as often as the reading, the real note is an octave higher.
+  var rate = null, c1 = f2m(42);   // readings up to E1
+  lo.concat(en).forEach(function (c) {
+    if (c.m >= c1 || c.m >= cut) return;
+    if (rate === null) rate = clickRate(dec, lsr) || 0;
+    if (rate > 0) { var ratio = rate / m2f(c.m); if (ratio > 1.75 && ratio < 2.3) c.m += 12; }
+  });
   lo.concat(en).forEach(function (c) { if (c.m < cut && !(noisy && c.m < sub)) low.push(c); });
   // keep the stronger of duplicate low candidates (same 20-cent bin)
   low.sort(function (p, q) { return q.p - p.p; });
@@ -489,6 +499,26 @@ function pyinCandidates(x, sr) {
   if (tot > 1) all.forEach(function (c) { c.p /= tot; });
   all.aperLow = lo.cmMin == null ? 1 : lo.cmMin;   // used to flag vocal fry
   return all;
+}
+
+// Clicks per second in a low, rattly sound: peaks of the positive envelope (1 ms smoothing) above
+// 30% of the loudest, at least 8 ms apart, with fairly even spacing. Returns Hz, or null if the
+// clicks aren't clear and regular enough to trust. x: the decimated low-view signal at rate lsr.
+function clickRate(x, lsr) {
+  var a = Math.exp(-1 / (lsr * 0.001)), y = 0, env = new Float32Array(x.length), mx = 0, i;
+  for (i = 0; i < x.length; i++) { y = a * y + (1 - a) * Math.max(0, x[i]); env[i] = y; if (y > mx) mx = y; }
+  if (mx <= 0) return null;
+  var thr = 0.3 * mx, gap = Math.round(lsr * 0.008), pk = [];
+  for (i = 1; i < x.length - 1; i++) {
+    if (env[i] > thr && env[i] >= env[i - 1] && env[i] > env[i + 1]) {
+      if (pk.length && i - pk[pk.length - 1] < gap) { if (env[i] > env[pk[pk.length - 1]]) pk[pk.length - 1] = i; }
+      else pk.push(i);
+    }
+  }
+  if (pk.length < 4) return null;
+  var iv = []; for (i = 1; i < pk.length; i++) iv.push(pk[i] - pk[i - 1]);
+  var md = median(iv), dev = median(iv.map(function (v) { return Math.abs(v - md); }));
+  return dev < 0.2 * md ? lsr / md : null;
 }
 
 // Power of one frequency in the newest ~43 ms (Hann-windowed Goertzel filter).
