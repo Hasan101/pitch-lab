@@ -218,13 +218,9 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
         <div class="step" id="rStepHi"><div class="muted" style="font-size:12px">HIGHEST HELD</div><div class="v" id="rHi">–</div><div class="reg" id="rHiReg">&nbsp;</div></div>
       </div>
       <canvas class="trail" id="cRange"></canvas>
-      <div class="row"><span class="muted" style="font-size:13px">Holding now: <b class="mono" id="rNow" style="color:var(--fg)">–</b></span> <span class="pill" id="rNowReg" hidden></span></div>
+      <div class="row"><span class="muted" style="font-size:13px">Holding now: <b class="mono" id="rNow" style="color:var(--fg)">–</b></span><span id="rNowReg" hidden></span></div>
       <div class="tessbox"><div class="timer"><i id="rHoldBar"></i></div><p class="muted" id="rHoldMsg" style="font-size:12px">Hold one note steady for 2 seconds to add it to your range.</p></div>
       <p id="rWarn" hidden style="font-size:13px;color:var(--warn)"></p>
-      <details style="font-size:13px"><summary class="muted" style="cursor:pointer">Detector details (what the app hears)</summary>
-        <p class="mono" id="rDbg" style="font-size:12px;margin-top:6px;color:var(--muted)">Hold a note to see the measurements.</p>
-        <p class="muted" style="font-size:12px;margin-top:4px">Fry = irregularity above 0.30, or above 0.22 with peakiness above 3.7 (checked up to D♯3). The break tracker also watches for your voice flipping: a sudden jump up into whistle, or a clean tone suddenly turning into a rattle. Once you have flipped into whistle, notes from that point up count as whistle for you. Whistle (C6 and up) = almost no 3rd overtone (3rd/2nd below 0.10) plus a 2nd overtone louder than the note (2nd/1st above 1.2), or from F6 up, or 3+ semitones above your usable top.</p>
-      </details>
       <div id="rTess" hidden class="tessbox">
         <div class="timer"><i id="rTessBar"></i></div>
         <p class="muted" id="rTessMsg" style="font-size:13px">Listening for 8 seconds of easy singing…</p>
@@ -252,7 +248,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   </section>
 
   <footer>
-    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so steady vocal fry draws a continuous line down to C1. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very irregular fry can still break up. Use headphones or a quiet room; the mic is muted while reference notes play.
+    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to C1. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play.
   </footer>
 </div>
 
@@ -1004,8 +1000,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   var REG = { fry: ['vocal fry', 'fry'], 'maybe-fry': ['vocal fry', 'fry'], whistle: ['whistle', 'whistle'], 'maybe-whistle': ['whistle', 'whistle'], normal: ['singing voice', ''] };
   var ABS_COL = C.warn, ABS_BLACK = '#a8822a', USE_COL = C.sky, USE_BLACK = '#2f86b8';
   var MSG = {
-    lo: 'Step 1: slide down to the lowest note you can, then hold it steady on that one note for 2 seconds. Any vowel works; "ah" is easiest. Vocal fry counts too.',
-    hi: 'Step 2: now slide up to the highest note you can and hold it steady for 2 seconds. Falsetto, head voice and whistle all count.'
+    lo: 'Step 1: slide down to the lowest note you can, then hold it steady on that one note for 2 seconds. Any vowel works; "ah" is easiest.',
+    hi: 'Step 2: now slide up to the highest note you can and hold it steady for 2 seconds.'
   };
   var saved = { abs: store.get('pitchlab.abs'), use: store.get('pitchlab.range') };
   if (!saved.abs && saved.use && saved.use.alo != null) saved.abs = { lo: { n: saved.use.alo, reg: 'normal' }, hi: { n: saved.use.ahi, reg: 'normal' } };
@@ -1051,13 +1047,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     if (rng.step === 'lo' || rng.step === 'hi') {
       var h = heldNoteInfo(eng.trail, now, 500);   // what you are on right now
       $('rNow').textContent = h ? noteName(h.m) : '–';
-      $('rNowReg').hidden = !h || h.register === 'normal';
       if (!h) { rng.cur = null; holdUI(0, null); return; }
-      $('rNowReg').className = 'pill ' + REG[h.register][1]; $('rNowReg').textContent = REG[h.register][0];
-      $('rDbg').textContent = noteName(h.m) + ' (' + m2f(h.m).toFixed(0) + ' Hz) → ' + REG[h.register][0] +
-        (h.aper != null && h.m <= 51 ? ' · irregularity ' + h.aper.toFixed(2) : '') + (h.crest != null ? ' · peakiness ' + h.crest.toFixed(1) : '') +
-        (h.h21 != null && h.m >= 84 ? ' · 2nd/1st overtone ' + h.h21.toFixed(2) + ' · 3rd/2nd ' + (h.h32 == null ? '–' : h.h32.toFixed(2)) : '') +
-        ' · break tracker: ' + (eng.breaks ? eng.breaks.state : '–') + (REG_CTX.whistleFloor != null ? ' · your whistle starts ≈ ' + noteName(REG_CTX.whistleFloor) : '');
       // how long you have stayed on this note (it restarts when you move to another note)
       var n = Math.round(h.m);
       if (!rng.cur || rng.cur.n !== n) rng.cur = { n: n, t0: Math.max(now - 500, rng.stepT0), added: false };
@@ -1065,7 +1055,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       if (full && Math.round(full.m) === n && now - rng.stepT0 >= HOLD_MS) {   // the whole hold happened in this step
         addHeld(rng.step === 'lo' ? rng.loHeld : rng.hiHeld, full); setRangeUI();
         rng.cur.added = true;
-        holdUI(1, noteName(full.m) + ' counted' + (full.register !== 'normal' ? ' (' + REG[full.register][0] + ')' : '') + '. Go further ' + (rng.step === 'lo' ? 'down' : 'up') + ' if you can.');
+        holdUI(1, noteName(full.m) + ' counted. Go further ' + (rng.step === 'lo' ? 'down' : 'up') + ' if you can.');
       } else {
         var p = Math.min(0.99, (now - rng.cur.t0) / HOLD_MS);
         holdUI(p, rng.cur.added ? noteName(n) + ' counted. Go further ' + (rng.step === 'lo' ? 'down' : 'up') + ' if you can.' : 'Holding ' + noteName(n) + ': ' + Math.min(2, (now - rng.cur.t0) / 1000).toFixed(1) + ' of 2 seconds. Stay on this note.');
@@ -1118,66 +1108,43 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     $('rTess').hidden = true; $('rSkip').hidden = true; finishRange();
   }
   function finishRange() {
-    var A = ends(), U = ends(isUsable);
-    saved.abs = { lo: { n: A.lo.n, reg: A.lo.reg }, hi: { n: A.hi.n, reg: A.hi.reg } };
-    store.set('pitchlab.abs', saved.abs);
-    var msg = 'Done. Your range is ' + noteName(A.lo.n) + ' to ' + noteName(A.hi.n) + ' (' + spanText(A.lo.n, A.hi.n) + ').';
-    if (U.lo && U.hi && U.hi.n > U.lo.n) {
-      var uLo = U.lo.n, uHi = U.hi.n, uspan = uHi - uLo;
-      var pts = rng.tessPts.filter(function (m) { return m >= uLo - 0.5 && m <= uHi + 0.5; });
-      var T = rng.tessSkipped ? null : tessitura(pts), est = !T;
-      if (!T) T = { lo: uLo + uspan * 0.25, hi: uLo + uspan * 0.7 };
-      var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
-      saved.use = { lo: uLo, hi: uHi, tlo: tLo, thi: tHi, est: est };
-      store.set('pitchlab.range', saved.use); REG_CTX.useTop = uHi;
-      rebuildPresets(true);
-      if (uLo !== A.lo.n || uHi !== A.hi.n) msg += ' Without vocal fry and whistle, your usable range is ' + noteName(uLo) + ' to ' + noteName(uHi) + '.';
-      msg += ' Pitch match can now use your comfortable zone.';
-    } else {
-      saved.use = null; store.set('pitchlab.range', null);
-      msg += ' All the notes you held were vocal fry or whistle, so there is no usable singing range yet. Press Start over and include some notes in your normal voice.';
-    }
+    // one range: every note that passed the 2-second hold rule counts, whatever register it was in
+    var E = ends(), lo = E.lo.n, hi = E.hi.n, span = hi - lo;
+    var pts = rng.tessPts.filter(function (m) { return m >= lo - 0.5 && m <= hi + 0.5; });
+    var T = rng.tessSkipped ? null : tessitura(pts), est = !T;
+    if (!T) T = { lo: lo + span * 0.25, hi: lo + span * 0.7 };
+    var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
+    saved.abs = null; store.set('pitchlab.abs', null);
+    saved.use = { lo: lo, hi: hi, tlo: tLo, thi: tHi, est: est };
+    store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi;
+    rebuildPresets(true);
     rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
-    $('rMsg').textContent = msg;
+    $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). Pitch match can now use your comfortable zone.';
     showResults();
     $('rResult').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   // ---------- range results ----------
   function showResults() {
-    var A = saved.abs, U = saved.use;
-    if (!A && !U) { $('rResult').hidden = true; return; }
+    var U = saved.use;
+    if (!U) { $('rResult').hidden = true; return; }
     $('rResult').hidden = false;
-    // the absolute range always covers anything you reached in the usable test too
-    var a = null, widened = false;
-    if (A) {
-      a = { lo: A.lo.n, hi: A.hi.n, loReg: A.lo.reg, hiReg: A.hi.reg };
-      if (U && U.lo < a.lo) { a.lo = U.lo; a.loReg = 'normal'; widened = true; }
-      if (U && U.hi > a.hi) { a.hi = U.hi; a.hiReg = 'normal'; widened = true; }
-    }
-    var vl = U ? voiceTypeLikelihood(U.lo, U.hi, (U.tlo + U.thi) / 2) : null, vt = vl ? vl.likely : null;
-    var lg = [];
-    lg.push(a
-      ? [ABS_COL, 'Absolute range', noteName(a.lo) + ' → ' + noteName(a.hi), spanText(a.lo, a.hi) + '. Every steady sound, vocal fry and whistle included.']
-      : [ABS_COL, 'Absolute range', 'Not measured yet', 'Run the range test above.']);
-    lg.push(U
-      ? [USE_COL, 'Usable range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. Notes you can sing on, chest to head voice.']
-      : [USE_COL, 'Usable range', 'None yet', 'All the notes you held were vocal fry or whistle. Run the test again and include some notes in your normal voice.']);
-    if (REG_CTX.whistleFloor != null) lg.push([C.coral, 'Whistle break', 'From about ' + noteName(REG_CTX.whistleFloor), 'Where your voice was heard flipping up into whistle register. Notes from here up count as whistle for you.']);
-    if (U) lg.push([C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi) + '. ' + (U.est ? 'Estimated from your usable range (step 3 was skipped).' : 'Measured from your easy singing.')]);
+    var vl = voiceTypeLikelihood(U.lo, U.hi, (U.tlo + U.thi) / 2), vt = vl.likely;
+    var lg = [
+      [USE_COL, 'Your range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. Every note you held steadily for 2 seconds.'],
+      [C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi) + '. ' + (U.est ? 'Estimated from your range (step 3 was skipped).' : 'Measured from your easy singing.')]
+    ];
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
-    $('rCap').textContent = 'Yellow keys: absolute range only. Blue keys: usable range (always inside the absolute range). Green underline: comfortable zone.' + (vt ? ' Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').' : '');
-    if (vt) {
-      var uLo = U.lo, uHi = U.hi;
-      var html = '<h3>You are most likely a ' + vt.name + '</h3><p>A ' + vt.name + ' is ' + vt.about + '. ' + (vl.fit === 'good' ? 'Your usable range of ' + noteName(uLo) + ' to ' + noteName(uHi) + ' fits that well.' : vl.fit === 'wide' ? 'Your usable range of ' + noteName(uLo) + ' to ' + noteName(uHi) + ' is wider than any single voice type, and its middle sits closest to a ' + vt.name + '.' : 'Your usable range of ' + noteName(uLo) + ' to ' + noteName(uHi) + ' overlaps most with a ' + vt.name + ', though not completely.') + '</p>';
-      if (vl.possible.length) html += '<p>' + vl.possible.map(function (v) { return cap(v.name); }).join(' or ') + (vl.possible.length > 1 ? ' are' : ' is') + ' also possible: ' + vl.possible.map(function (v) { return 'a ' + v.name + ' is ' + v.about; }).join('; ') + '.</p>';
-      html += '<p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + (U.est ? ' (an estimate)' : '') + ', is where songs and exercises will feel easiest. Pick songs whose melody stays mostly inside it.</p>';
-      if (a && (a.loReg === 'fry' || a.hiReg === 'whistle')) html += '<p class="muted">Vocal fry and whistle notes count toward your absolute range but not your usable range, because they are special effects rather than notes you can sing words on.</p>';
-      vl.notes.forEach(function (n) { html += '<p>' + n + '</p>'; });
-      html += '<p class="muted">This is a likelihood, not a final answer. Voice type also depends on where your voice shifts between registers and on its tone colour, which later tests will measure.</p>';
-      $('rType').innerHTML = html; $('rType').hidden = false;
-    } else { $('rType').innerHTML = '<p class="muted">Hold some notes in your normal voice (not fry or whistle) to see your comfortable zone and most likely voice type.</p>'; $('rType').hidden = false; }
-    drawKeyboard(a, U, vt);
+    $('rCap').textContent = 'Blue keys: your range. Green underline: comfortable zone. Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').';
+    var r = noteName(U.lo) + ' to ' + noteName(U.hi);
+    var html = '<h3>You are most likely a ' + vt.name + '</h3><p>A ' + vt.name + ' is ' + vt.about + '. ' + (vl.fit === 'good' ? 'Your range of ' + r + ' fits that well.' : vl.fit === 'wide' ? 'Your range of ' + r + ' is wider than any single voice type, and its middle sits closest to a ' + vt.name + '.' : 'Your range of ' + r + ' overlaps most with a ' + vt.name + ', though not completely.') + '</p>';
+    if (vl.possible.length) html += '<p>' + vl.possible.map(function (v) { return cap(v.name); }).join(' or ') + (vl.possible.length > 1 ? ' are' : ' is') + ' also possible: ' + vl.possible.map(function (v) { return 'a ' + v.name + ' is ' + v.about; }).join('; ') + '.</p>';
+    html += '<p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + (U.est ? ' (an estimate)' : '') + ', is where songs and exercises will feel easiest. Pick songs whose melody stays mostly inside it.</p>';
+    // keep the range-size note; leave out the ones that name vocal fry or whistle
+    vl.notes.filter(function (n) { return !/fry|whistle/i.test(n); }).forEach(function (n) { html += '<p>' + n + '</p>'; });
+    html += '<p class="muted">This is a likelihood, not a final answer. Voice type also depends on where your voice shifts between registers and on its tone colour, which later tests will measure.</p>';
+    $('rType').innerHTML = html; $('rType').hidden = false;
+    drawKeyboard(null, U, vt);
   }
   function drawKeyboard(a, U, vt) {
     var cv = $('cKbd'); if (!cv.clientWidth) return;
