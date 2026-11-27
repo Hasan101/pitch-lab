@@ -254,7 +254,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   </section>
 
   <footer>
-    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play.
+    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play. Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0).
   </footer>
 </div>
 
@@ -789,17 +789,59 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   }
 
   // ---------- piano note (to hear the lowest / highest note of your range) ----------
-  // Additive piano: slightly stretched partials (string stiffness), a quick hammer attack, and
-  // upper partials dying away faster than lower ones. Low notes get many partials and a softer
-  // fundamental, so even a phone speaker that cannot play 20-60 Hz still conveys the pitch
-  // (the ear fills in the missing fundamental). Works below the real piano's A0 too.
-  function playPiano(midi, dur) {
+  // Real recorded grand piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0), the copy hosted
+  // for Tone.js. It has a recording every 3 semitones (A0 to C8); the nearest one is played slightly
+  // faster or slower to hit the exact note (at most 1.5 semitones), and notes below A0 are the A0
+  // recording slowed down. Loaded on demand and cached; if it can't load (offline), a synthesized
+  // piano tone plays instead.
+  var PIANO_BASES = ['https://tonejs.github.io/audio/salamander/', 'https://cdn.jsdelivr.net/gh/Tonejs/audio@master/salamander/'];
+  var pianoCache = {};
+  function pianoSample(midi) {
+    var s = Math.max(21, Math.min(108, 21 + Math.round((midi - 21) / 3) * 3));
+    return { midi: s, name: ['C', 'Ds', 'Fs', 'A'][(s % 12) / 3] + (Math.floor(s / 12) - 1) };
+  }
+  function loadPiano(name) {
+    if (pianoCache[name]) return pianoCache[name];
+    var c = ctx();
+    pianoCache[name] = (async function () {
+      for (var i = 0; i < PIANO_BASES.length; i++) {
+        try {
+          var r = await fetch(PIANO_BASES[i] + name + '.mp3'); if (!r.ok) continue;
+          var ab = await r.arrayBuffer();
+          var buf = await new Promise(function (res, rej) { var p = c.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+          // level the samples (the high recordings are much quieter than the low ones)
+          var d = buf.getChannelData(0), pk = 0; for (var j = 0; j < d.length; j++) { var v = Math.abs(d[j]); if (v > pk) pk = v; }
+          buf.levelGain = pk > 0 ? Math.min(8, 0.8 / pk) : 1;
+          return buf;
+        } catch (e) { }
+      }
+      throw new Error('piano sample unavailable');
+    })();
+    pianoCache[name].catch(function () { delete pianoCache[name]; });
+    return pianoCache[name];
+  }
+  function preloadPiano(notes) { notes.forEach(function (m) { loadPiano(pianoSample(m).name).catch(function () { }); }); }
+  async function playPiano(midi, dur) {
     dur = dur || 2;
     var c = ctx(); c.resume();
-    var t = c.currentTime + 0.03, f0 = m2f(midi), B = 0.00025, nyq = c.sampleRate * 0.45;
+    var smp = pianoSample(midi), buf;
+    try { buf = await loadPiano(smp.name); } catch (e) { return playSynthPiano(midi, dur); }
+    var t = c.currentTime + 0.02, src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf; src.playbackRate.value = Math.pow(2, (midi - smp.midi) / 12);
+    var lv = buf.levelGain || 1;
+    g.gain.setValueAtTime(lv, t); g.gain.setValueAtTime(lv, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.12);   // key released
+    src.connect(g); g.connect(c.destination); src.start(t); src.stop(t + dur + 0.8);
+    eng.muteUntil = performance.now() + dur * 1000 + 500;   // the mic must not hear it as singing
+    return sleep(dur * 1000 + 350);
+  }
+  // Fallback when the recordings can't load: additive piano-like tone.
+  function playSynthPiano(midi, dur) {
+    dur = dur || 2;
+    var c = ctx(); c.resume();
+    var t = c.currentTime + 0.03, f0 = m2f(midi), B = 0.00008, nyq = c.sampleRate * 0.45;
     var out = c.createGain(), comp = c.createDynamicsCompressor();
     out.connect(comp); comp.connect(c.destination);
-    var nP = Math.max(6, Math.min(40, Math.floor(6000 / f0))), parts = [], norm = 0, k;
+    var nP = Math.max(6, Math.min(16, Math.floor(6000 / f0))), parts = [], norm = 0, k;
     for (k = 1; k <= nP; k++) {
       var fk = k * f0 * Math.sqrt(1 + B * k * k); if (fk > Math.min(nyq, 12000)) break;
       var amp = Math.pow(k, -1.1);
@@ -1190,6 +1232,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     // player: piano notes at the ends of the range
     $('rPlayLo').textContent = '▶ Lowest (' + noteName(U.lo) + ')'; $('rPlayHi').textContent = '▶ Highest (' + noteName(U.hi) + ')';
     $('rPlayMsg').textContent = 'Piano notes at your lowest and highest note.';
+    preloadPiano([U.lo, U.hi]);
   }
   var lastKbd = null, kbdHL = null, playing = false;
   function redrawKbd() { if (lastKbd) drawKeyboard.apply(null, lastKbd); }
