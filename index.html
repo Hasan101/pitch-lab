@@ -1134,11 +1134,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   // Typical untrained singing range: about 1.5-2.5 octaves.
   function rangeBand(st) {
     var o = st / 12;
-    if (o < 1.5) return 'A narrower range than most people\'s; ranges usually grow with practice.';
-    if (o < 2.5) return 'A typical range, like most people\'s.';
-    if (o < 3.5) return 'Wider than most people\'s range.';
-    if (o < 4.5) return 'A very wide range, uncommon.';
-    return 'An exceptionally wide range, rare (it usually includes very low or very high special sounds).';
+    if (o < 1.5) return { title: 'Narrower range', text: 'Your range is narrower than most people\'s. Ranges usually grow with practice.' };
+    if (o < 2.5) return { title: 'Typical range', text: 'Your range is about as wide as most people\'s.' };
+    if (o < 3.5) return { title: 'Wide range', text: 'Your range is wider than most people\'s.' };
+    if (o < 4.5) return { title: 'Very wide range', text: 'Your range is much wider than most people\'s, which is uncommon.' };
+    return { title: 'Exceptionally wide range', text: 'A range this wide is rare. It usually includes very low or very high special sounds.' };
   }
 
   function rngReset() {
@@ -1244,7 +1244,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     saved.use = { lo: lo, hi: hi, tlo: tLo, thi: tHi, est: est };
     store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi;    rebuildPresets(true);
     rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
-    $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). ' + rangeBand(hi - lo) + ' Pitch match can now use your comfortable zone.';
+    $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). ' + rangeBand(hi - lo).text + ' Pitch match can now use your comfortable zone.';
     showResults();
     $('rResult').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -1266,7 +1266,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
     $('rCap').textContent = 'Blue keys: your range. Green underline: comfortable zone. Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').';
     // the explanations live here, under the two range boxes
-    var html = '<p><b>Your range:</b> ' + rangeBand(U.hi - U.lo) + ' Every note you held steadily for 2 seconds counts toward your range. Your comfortable zone was ' + (U.est ? 'estimated from your range, because step 3 was skipped.' : 'measured from your easy singing.') + '</p>';
+    var band = rangeBand(U.hi - U.lo);
+    var html = '<h3>' + band.title + '</h3><p>' + band.text + ' Every note you held steadily for 2 seconds counts toward your range. Your comfortable zone was ' + (U.est ? 'estimated from your range, because step 3 was skipped.' : 'measured from your easy singing.') + '</p>';
     if (fromZone) {
       html += '<h3>You are most likely a ' + vt.name + '</h3><p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + ', sits closest to a ' + vt.name + '. A ' + vt.name + ' is ' + vt.about + '.</p>';
     } else {
