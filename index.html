@@ -208,25 +208,10 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   <section class="card" id="v-range" hidden>
     <div class="row between">
       <h2>Range finder</h2>
-      <span class="muted" style="font-size:13px">Two tests · do either one first</span>
+      <button class="btn ghost" id="rCancel">Start over</button>
     </div>
-    <div class="tests">
-      <button class="testbar abs" data-test="abs" aria-pressed="false">
-        <span class="k">Absolute range test</span>
-        <span class="v" id="tbAbsV">Not done yet</span>
-        <span class="s" id="tbAbsS">Every sound you can make, vocal fry and whistle included</span>
-        <span class="go" id="tbAbsGo">Start test →</span>
-      </button>
-      <button class="testbar use" data-test="use" aria-pressed="false">
-        <span class="k">Usable range test</span>
-        <span class="v" id="tbUseV">Not done yet</span>
-        <span class="s" id="tbUseS">Notes you can really sing on: chest, mix and head voice, plus your comfortable zone</span>
-        <span class="go" id="tbUseGo">Start test →</span>
-      </button>
-    </div>
-    <div id="rRun" hidden class="run">
-      <div class="row between"><h3 id="rTitle">Range test</h3><button class="btn ghost" id="rCancel">Cancel</button></div>
-      <ol class="rsteps" id="rSteps"></ol>
+    <div id="rRun" class="run" style="border-top:0;padding-top:0">
+      <ol class="rsteps" id="rSteps"><li>Lowest</li><li>Highest</li><li>Comfortable zone</li><li>Results</li></ol>
       <p id="rMsg"></p>
       <div class="steps">
         <div class="step active" id="rStepLo"><div class="muted" style="font-size:12px">LOWEST HELD</div><div class="v" id="rLo">–</div><div class="reg" id="rLoReg">&nbsp;</div></div>
@@ -234,6 +219,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       </div>
       <canvas class="trail" id="cRange"></canvas>
       <div class="row"><span class="muted" style="font-size:13px">Holding now: <b class="mono" id="rNow" style="color:var(--fg)">–</b></span> <span class="pill" id="rNowReg" hidden></span></div>
+      <div class="tessbox"><div class="timer"><i id="rHoldBar"></i></div><p class="muted" id="rHoldMsg" style="font-size:12px">Hold one note steady for 2 seconds to add it to your range.</p></div>
       <p id="rWarn" hidden style="font-size:13px;color:var(--warn)"></p>
       <details style="font-size:13px"><summary class="muted" style="cursor:pointer">Detector details (what the app hears)</summary>
         <p class="mono" id="rDbg" style="font-size:12px;margin-top:6px;color:var(--muted)">Hold a note to see the measurements.</p>
@@ -711,12 +697,18 @@ function heldNote(win, now, holdMs) {
   // the middle of the wobble. Fry-like = irregular pulses (aperiodicity of the low view).
   var ap = vs.map(function (s) { return s.aper; }).filter(function (a) { return a != null; });
   var fryish = ap.length > 5 && median(raw) <= 51 && median(ap) > 0.25;
-  if (raw.length < (fryish ? 0.6 : 0.7) * w.length) return null;
+  // Long holds (the range test's 2 seconds) are strict: at least 80% of the time on the same note,
+  // within half a semitone either side, so sliding or drifting to the next semitone restarts it.
+  // Fry is judged on its smoothed (~quarter-second average) pitch with one semitone either side,
+  // since its pulse rate wobbles by nature.
+  var strict = holdMs >= 1500;
+  if (raw.length < (strict ? (fryish ? 0.7 : 0.75) : (fryish ? 0.6 : 0.7)) * w.length) return null;
   // light smoothing (median of neighbouring frames): the pitch you hear is the average
-  var hw = fryish ? 4 : 2;
+  var hw = fryish ? (strict ? 7 : 4) : 2;
   var v = raw.map(function (m, i) { return median(raw.slice(Math.max(0, i - hw), i + hw + 1)); });
-  var tol = fryish ? 2 : 0.5, med = median(v), near = v.filter(function (m) { return Math.abs(m - med) <= tol; });
-  return near.length >= (fryish ? 0.7 : 0.75) * v.length ? median(near) : null;
+  var tol = fryish ? (strict ? 1 : 2) : 0.5, med = median(v), near = v.filter(function (m) { return Math.abs(m - med) <= tol; });
+  // 80% of a 2 s hold on the note: allows ~0.4 s of tracking wobble, never a move to another note
+  return near.length >= (strict ? 0.8 : (fryish ? 0.7 : 0.75)) * v.length ? median(near) : null;
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
@@ -1003,24 +995,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   }
 
   // ---------- range finder ----------
-  // Two separate tests:
-  //  ABSOLUTE: every steady sound you can make, vocal fry and whistle included.
-  //  USABLE: notes you can really sing on (chest, mix, head voice/falsetto), then the comfortable zone.
-  // Each test has its own "lowest" and "highest" step, and a step only records notes for its own end,
-  // so a higher note held while looking for the lowest note can never become the highest note.
+  // One test: lowest note, highest note, comfortable zone. A note joins your range only after you
+  // hold it steadily for 2 seconds on the same note (see heldNote). Each step only records notes
+  // for its own end, so a higher note held while looking for the lowest can never become the highest.
+  // From the same notes the results show two ranges: ABSOLUTE (every steady sound, vocal fry and
+  // whistle included) and USABLE (fry and whistle left out).
+  var HOLD_MS = 2000;
   var REG = { fry: ['vocal fry', 'fry'], 'maybe-fry': ['vocal fry', 'fry'], whistle: ['whistle', 'whistle'], 'maybe-whistle': ['whistle', 'whistle'], normal: ['singing voice', ''] };
   var ABS_COL = C.warn, ABS_BLACK = '#a8822a', USE_COL = C.sky, USE_BLACK = '#2f86b8';
-  var TESTS = {
-    abs: {
-      title: 'Absolute range test', steps: ['Lowest', 'Highest', 'Results'],
-      lo: 'Step 1: go as low as your voice can possibly go and hold that sound for about a second. Anything counts here, including vocal fry (the creaky, rattling sound below your normal voice).',
-      hi: 'Step 2: now go as high as you possibly can and hold it for about a second. Falsetto, head voice and whistle all count.'
-    },
-    use: {
-      title: 'Usable range test', steps: ['Lowest', 'Highest', 'Comfortable zone', 'Results'],
-      lo: 'Step 1: sing down to the lowest note you can still sing clearly in your normal voice, as if you were singing a word on it, and hold it for about a second. No vocal fry.',
-      hi: 'Step 2: sing up to the highest note you can still sing clearly and with control (chest, mix, head voice or falsetto) and hold it for about a second. No whistle notes.'
-    }
+  var MSG = {
+    lo: 'Step 1: slide down to the lowest note you can, then hold it steady on that one note for 2 seconds. Any vowel works; "ah" is easiest. Vocal fry counts too.',
+    hi: 'Step 2: now slide up to the highest note you can and hold it steady for 2 seconds. Falsetto, head voice and whistle all count.'
   };
   var saved = { abs: store.get('pitchlab.abs'), use: store.get('pitchlab.range') };
   if (!saved.abs && saved.use && saved.use.alo != null) saved.abs = { lo: { n: saved.use.alo, reg: 'normal' }, hi: { n: saved.use.ahi, reg: 'normal' } };
@@ -1028,101 +1013,92 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   REG_CTX.useTop = saved.use ? saved.use.hi : null;
 
   function spanParts(lo, hi) { var s = hi - lo; return { s: s, o: Math.floor(s / 12), r: s % 12 }; }
-  // size as decimal octaves plus the total semitones, e.g. "2.7 oct · 32 semitones"
+  // size as decimal octaves plus the total semitones, e.g. "2.7 oct - 32 semitones"
   function shortSpan(lo, hi) { return ((hi - lo) / 12).toFixed(1) + ' oct'; }
   function spanText(lo, hi) { var s = hi - lo; return shortSpan(lo, hi) + ' - ' + s + (s === 1 ? ' semitone' : ' semitones'); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  function regTag(reg) { return reg === 'fry' ? ' (fry)' : reg === 'maybe-fry' ? ' (fry?)' : reg === 'whistle' ? ' (whistle)' : reg === 'maybe-whistle' ? ' (whistle?)' : ''; }
 
-  function startTest(t) {
-    rng = { test: t, step: 'lo', loHeld: [], hiHeld: [], conf: { fry: null, whistle: null }, tessPts: [] };
-    $('rRun').hidden = false; $('rTitle').textContent = TESTS[t].title;
-    $('rSteps').style.gridTemplateColumns = 'repeat(' + TESTS[t].steps.length + ',1fr)';
-    $('rSteps').innerHTML = TESTS[t].steps.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+  function rngReset() {
+    rng = { step: 'lo', loHeld: [], hiHeld: [], tessPts: [], cur: null, stepT0: performance.now() };
     $('rNext').hidden = false; $('rNext').textContent = 'Next: highest note'; $('rSkip').hidden = true;
     $('rTess').hidden = true; $('rAsk').hidden = true; $('rWarn').hidden = true; $('rNowReg').hidden = true; $('rNow').textContent = '–';
-    $('rMsg').textContent = TESTS[t].lo;
-    document.querySelectorAll('.testbar').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.test === t); });
+    $('rMsg').textContent = MSG.lo; holdUI(0, null);
     setRangeUI();
-    if (!eng.on) startMic();
-    $('rRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  function stopTest() {
-    rng = null; $('rRun').hidden = true;
-    document.querySelectorAll('.testbar').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
-  }
-  document.querySelectorAll('.testbar').forEach(function (b) { b.onclick = function () { startTest(b.dataset.test); }; });
-  $('rCancel').onclick = stopTest;
+  $('rCancel').onclick = rngReset;
 
-  function effReg(r) {
-    if (rng && r === 'maybe-fry' && rng.conf.fry != null) return rng.conf.fry ? 'fry' : 'normal';
-    if (rng && r === 'maybe-whistle' && rng.conf.whistle != null) return rng.conf.whistle ? 'whistle' : 'normal';
-    return r;
-  }
-  function counts(x) { if (rng.test === 'abs') return true; var r = effReg(x.reg); return r !== 'fry' && r !== 'whistle'; }
+  function isUsable(x) { return x.reg !== 'fry' && x.reg !== 'whistle'; }
   function addHeld(list, h) {
     var n = Math.round(h.m), ex = null;
     list.forEach(function (x) { if (x.n === n) ex = x; });
     if (ex) { ex.m = h.m; ex.reg = h.register; } else list.push({ n: n, m: h.m, reg: h.register });
   }
-  // lowest note held during the "lowest" step, highest note held during the "highest" step
-  function ends() {
-    var lo = rng.loHeld.filter(counts).sort(function (p, q) { return p.n - q.n; });
-    var hi = rng.hiHeld.filter(counts).sort(function (p, q) { return p.n - q.n; });
+  // lowest note held during the "lowest" step, highest note held during the "highest" step;
+  // filt picks which notes count (all for absolute, isUsable for usable)
+  function ends(filt) {
+    var lo = rng.loHeld.filter(filt || function () { return true; }).sort(function (p, q) { return p.n - q.n; });
+    var hi = rng.hiHeld.filter(filt || function () { return true; }).sort(function (p, q) { return p.n - q.n; });
     return { lo: lo[0], hi: hi[hi.length - 1] };
   }
-  // the held cells show only the notes; "Holding now" shows the register
-  function pill(reg) { if (rng) return ''; var r = REG[effReg(reg)]; return '<span class="pill ' + r[1] + '">' + r[0] + '</span>'; }
+  function holdUI(p, txt) {
+    $('rHoldBar').style.width = Math.round(Math.min(1, p) * 100) + '%';
+    $('rHoldBar').style.background = p >= 1 ? C.good : C.sky;
+    $('rHoldMsg').textContent = txt || 'Hold one note steady for 2 seconds to add it to your range.';
+  }
 
   eng.subs.push(function (m, now) {
     if (tab !== 'range' || !rng) return;
     if (rng.step === 'lo' || rng.step === 'hi') {
-      var h = heldNoteInfo(eng.trail, now, 500);
+      var h = heldNoteInfo(eng.trail, now, 500);   // what you are on right now
       $('rNow').textContent = h ? noteName(h.m) : '–';
-      $('rNowReg').hidden = !h || h.register === 'normal' || rng.test === 'abs';
-      if (!h) return;
+      $('rNowReg').hidden = !h || h.register === 'normal';
+      if (!h) { rng.cur = null; holdUI(0, null); return; }
+      $('rNowReg').className = 'pill ' + REG[h.register][1]; $('rNowReg').textContent = REG[h.register][0];
       $('rDbg').textContent = noteName(h.m) + ' (' + m2f(h.m).toFixed(0) + ' Hz) → ' + REG[h.register][0] +
         (h.aper != null && h.m <= 51 ? ' · irregularity ' + h.aper.toFixed(2) : '') + (h.crest != null ? ' · peakiness ' + h.crest.toFixed(1) : '') +
         (h.h21 != null && h.m >= 84 ? ' · 2nd/1st overtone ' + h.h21.toFixed(2) + ' · 3rd/2nd ' + (h.h32 == null ? '–' : h.h32.toFixed(2)) : '') +
         ' · break tracker: ' + (eng.breaks ? eng.breaks.state : '–') + (REG_CTX.whistleFloor != null ? ' · your whistle starts ≈ ' + noteName(REG_CTX.whistleFloor) : '');
-      $('rNowReg').className = 'pill ' + REG[h.register][1]; $('rNowReg').textContent = REG[h.register][0];
-      if (rng.test === 'use' && (h.register === 'fry' || h.register === 'whistle')) {
-        $('rWarn').textContent = 'That sounded like ' + (h.register === 'fry' ? 'vocal fry' : 'whistle register') + ', so it doesn\'t count toward your usable range. It does count in the absolute range test.';
-        $('rWarn').hidden = false; return;
+      // how long you have stayed on this note (it restarts when you move to another note)
+      var n = Math.round(h.m);
+      if (!rng.cur || rng.cur.n !== n) rng.cur = { n: n, t0: Math.max(now - 500, rng.stepT0), added: false };
+      var full = heldNoteInfo(eng.trail, now, HOLD_MS);   // the strict 2-second check
+      if (full && Math.round(full.m) === n && now - rng.stepT0 >= HOLD_MS) {   // the whole hold happened in this step
+        addHeld(rng.step === 'lo' ? rng.loHeld : rng.hiHeld, full); setRangeUI();
+        rng.cur.added = true;
+        holdUI(1, noteName(full.m) + ' counted' + (full.register !== 'normal' ? ' (' + REG[full.register][0] + ')' : '') + '. Go further ' + (rng.step === 'lo' ? 'down' : 'up') + ' if you can.');
+      } else {
+        var p = Math.min(0.99, (now - rng.cur.t0) / HOLD_MS);
+        holdUI(p, rng.cur.added ? noteName(n) + ' counted. Go further ' + (rng.step === 'lo' ? 'down' : 'up') + ' if you can.' : 'Holding ' + noteName(n) + ': ' + Math.min(2, (now - rng.cur.t0) / 1000).toFixed(1) + ' of 2 seconds. Stay on this note.');
       }
-      $('rWarn').hidden = true;
-      addHeld(rng.step === 'lo' ? rng.loHeld : rng.hiHeld, h); setRangeUI();
     } else if (rng.step === 'tess') {
       if (m != null) rng.tessPts.push(m);
-      var p = Math.min(1, rng.tessPts.length / 480); // ~8 s of voiced frames at 60 per second
-      $('rTessBar').style.width = (p * 100) + '%';
-      $('rTessMsg').textContent = p < 1 ? 'Heard ' + (rng.tessPts.length / 60).toFixed(1) + ' of 8 seconds of singing. Keep going, nice and easy.' : 'Got it.';
-      if (p >= 1) finishTess();
+      var q = Math.min(1, rng.tessPts.length / 480); // ~8 s of voiced frames at 60 per second
+      $('rTessBar').style.width = (q * 100) + '%';
+      $('rTessMsg').textContent = q < 1 ? 'Heard ' + (rng.tessPts.length / 60).toFixed(1) + ' of 8 seconds of singing. Keep going, nice and easy.' : 'Got it.';
+      if (q >= 1) finishTess();
     }
   });
   function setRangeUI() {
     if (!rng) return;
     var E = ends();
-    $('rLo').textContent = E.lo ? noteName(E.lo.n) : '–'; $('rLoReg').innerHTML = E.lo ? m2f(E.lo.m).toFixed(0) + ' Hz ' + pill(E.lo.reg) : '&nbsp;';
-    $('rHi').textContent = E.hi ? noteName(E.hi.n) : '–'; $('rHiReg').innerHTML = E.hi ? m2f(E.hi.m).toFixed(0) + ' Hz ' + pill(E.hi.reg) : '&nbsp;';
+    $('rLo').textContent = E.lo ? noteName(E.lo.n) : '–'; $('rLoReg').innerHTML = E.lo ? m2f(E.lo.m).toFixed(0) + ' Hz' : '&nbsp;';
+    $('rHi').textContent = E.hi ? noteName(E.hi.n) : '–'; $('rHiReg').innerHTML = E.hi ? m2f(E.hi.m).toFixed(0) + ' Hz' : '&nbsp;';
     $('rStepLo').classList.toggle('active', rng.step === 'lo'); $('rStepHi').classList.toggle('active', rng.step === 'hi');
-    var order = rng.test === 'abs' ? ['lo', 'hi', 'done'] : ['lo', 'hi', 'tess', 'done'], at = order.indexOf(rng.step === 'ask' ? 'done' : rng.step);
+    var at = ['lo', 'hi', 'tess', 'done'].indexOf(rng.step);
     document.querySelectorAll('#rSteps li').forEach(function (li, i) { li.className = i === at ? 'on' : i < at ? 'done' : ''; });
   }
   $('rNext').onclick = async function () {
-    if (!rng) return;
     if (!eng.on && !(await startMic())) return;
     var E = ends();
     if (rng.step === 'lo') {
-      if (!E.lo) { $('rMsg').textContent = 'No held note yet. Sing a low note and hold it steady for about a second.'; return; }
-      rng.step = 'hi'; $('rNext').textContent = rng.test === 'abs' ? 'Finish' : 'Next: comfortable zone';
-      $('rMsg').textContent = TESTS[rng.test].hi; view.c = E.lo.m + 12;
-      $('rNow').textContent = '–'; $('rNowReg').hidden = true; $('rWarn').hidden = true;
+      if (!E.lo) { $('rMsg').textContent = 'No note counted yet. Sing a low note and hold it steady on one note for 2 seconds.'; return; }
+      rng.step = 'hi'; rng.cur = null; rng.stepT0 = performance.now(); $('rNext').textContent = 'Next: comfortable zone';
+      $('rMsg').textContent = MSG.hi; view.c = E.lo.m + 12;
+      $('rNow').textContent = '–'; $('rNowReg').hidden = true; holdUI(0, null);
     } else if (rng.step === 'hi') {
-      if (!E.hi) { $('rMsg').textContent = 'No high note held yet. Slide up and hold a note steady for about a second.'; return; }
-      if (E.hi.n - E.lo.n < 2) { $('rMsg').textContent = 'Your highest note so far is not above your lowest one. Slide up higher and hold it for about a second.'; return; }
-      $('rNowReg').hidden = true; $('rNow').textContent = '–'; $('rWarn').hidden = true;
-      if (rng.test === 'abs') { finishAbs(); return; }
+      if (!E.hi) { $('rMsg').textContent = 'No high note counted yet. Slide up and hold a note steady for 2 seconds.'; return; }
+      if (E.hi.n - E.lo.n < 2) { $('rMsg').textContent = 'Your highest note so far is not above your lowest one. Slide up higher and hold it for 2 seconds.'; return; }
+      $('rNowReg').hidden = true; $('rNow').textContent = '–';
       rng.step = 'tess'; rng.tessPts = []; $('rTess').hidden = false; $('rSkip').hidden = false; $('rNext').hidden = true;
       $('rMsg').textContent = 'Step 3: sing something easy for about 8 seconds, like a song you know well or a relaxed "la la la", wherever it feels most comfortable. Don\'t push high or low.';
       $('rTessBar').style.width = '0%';
@@ -1134,72 +1110,41 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     saved.abs = null; saved.use = null; REG_CTX.useTop = null;
     REG_CTX.whistleFloor = null; if (eng.breaks) eng.breaks.whistleFloor = null; store.set('pitchlab.breaks', null);
     store.set('pitchlab.abs', null); store.set('pitchlab.range', null);
-    rebuildPresets(); showResults();
+    rebuildPresets(); showResults(); rngReset();
   };
   function finishTess(skipped) {
     if (!rng || rng.step !== 'tess') return;
     rng.tessSkipped = !!skipped || rng.tessPts.length < 120;
-    rng.step = 'ask'; $('rTess').hidden = true; $('rSkip').hidden = true; setRangeUI(); askNext();
+    $('rTess').hidden = true; $('rSkip').hidden = true; finishRange();
   }
-  // Usable test only: if an end note might be fry or whistle, ask the singer.
-  // (No longer asks: unsure fry/whistle notes simply count, because the usable test already
-  // tells the singer not to use fry or whistle, and clear fry/whistle notes are left out.)
-  function askNext() { $('rAsk').hidden = true; finishUse(); }
-  function askNextUnused() {
-    var E = ends(), q = null;
-    if (E.lo && E.lo.reg === 'maybe-fry' && rng.conf.fry == null) q = { key: 'fry', text: 'Your lowest note (' + noteName(E.lo.n) + ') might have been vocal fry, the creaky, rattling sound below your normal voice. Was it?', yes: 'Yes, that was fry', no: 'No, my normal voice' };
-    else if (E.hi && E.hi.reg === 'maybe-whistle' && rng.conf.whistle == null) q = { key: 'whistle', text: 'Your highest note (' + noteName(E.hi.n) + ') was very pure, almost like a flute. Was that whistle register?', yes: 'Yes, whistle', no: 'No, head voice or falsetto' };
-    if (!q) { $('rAsk').hidden = true; finishUse(); return; }
-    $('rMsg').textContent = 'One quick question before your results.';
-    $('rAsk').innerHTML = '<p>' + q.text + '</p><div class="row"><button class="btn sky" id="rYes">' + q.yes + '</button><button class="btn ghost" id="rNo">' + q.no + '</button></div>';
-    $('rAsk').hidden = false;
-    $('rYes').onclick = function () { rng.conf[q.key] = true; askNext(); };
-    $('rNo').onclick = function () { rng.conf[q.key] = false; askNext(); };
-  }
-  function endTest(msg) {
-    rng.step = 'done'; setRangeUI();
-    $('rNext').hidden = true; $('rSkip').hidden = true; $('rTess').hidden = true; $('rAsk').hidden = true;
+  function finishRange() {
+    var A = ends(), U = ends(isUsable);
+    saved.abs = { lo: { n: A.lo.n, reg: A.lo.reg }, hi: { n: A.hi.n, reg: A.hi.reg } };
+    store.set('pitchlab.abs', saved.abs);
+    var msg = 'Done. Your range is ' + noteName(A.lo.n) + ' to ' + noteName(A.hi.n) + ' (' + spanText(A.lo.n, A.hi.n) + ').';
+    if (U.lo && U.hi && U.hi.n > U.lo.n) {
+      var uLo = U.lo.n, uHi = U.hi.n, uspan = uHi - uLo;
+      var pts = rng.tessPts.filter(function (m) { return m >= uLo - 0.5 && m <= uHi + 0.5; });
+      var T = rng.tessSkipped ? null : tessitura(pts), est = !T;
+      if (!T) T = { lo: uLo + uspan * 0.25, hi: uLo + uspan * 0.7 };
+      var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
+      saved.use = { lo: uLo, hi: uHi, tlo: tLo, thi: tHi, est: est };
+      store.set('pitchlab.range', saved.use); REG_CTX.useTop = uHi;
+      rebuildPresets(true);
+      if (uLo !== A.lo.n || uHi !== A.hi.n) msg += ' Without vocal fry and whistle, your usable range is ' + noteName(uLo) + ' to ' + noteName(uHi) + '.';
+      msg += ' Pitch match can now use your comfortable zone.';
+    } else {
+      saved.use = null; store.set('pitchlab.range', null);
+      msg += ' All the notes you held were vocal fry or whistle, so there is no usable singing range yet. Press Start over and include some notes in your normal voice.';
+    }
+    rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
     $('rMsg').textContent = msg;
     showResults();
     $('rResult').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  function finishAbs() {
-    var E = ends();
-    saved.abs = { lo: { n: E.lo.n, reg: effReg(E.lo.reg) }, hi: { n: E.hi.n, reg: effReg(E.hi.reg) } };
-    store.set('pitchlab.abs', saved.abs);
-    endTest('Done. Your absolute range is ' + noteName(E.lo.n) + ' to ' + noteName(E.hi.n) + ', ' + spanText(E.lo.n, E.hi.n) + '. It is shown on the piano below.');
-  }
-  function finishUse() {
-    var E = ends();
-    if (!E.lo || !E.hi || E.hi.n <= E.lo.n) {
-      rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
-      $('rMsg').textContent = 'There was not enough clear singing to measure a usable range. Press "Usable range test" to try again, and hold your notes in your normal voice.';
-      return;
-    }
-    var uLo = E.lo.n, uHi = E.hi.n, uspan = uHi - uLo;
-    var pts = rng.tessPts.filter(function (m) { return m >= uLo - 0.5 && m <= uHi + 0.5; });
-    var T = rng.tessSkipped ? null : tessitura(pts), est = !T;
-    if (!T) T = { lo: uLo + uspan * 0.25, hi: uLo + uspan * 0.7 };
-    var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
-    saved.use = { lo: uLo, hi: uHi, tlo: tLo, thi: tHi, est: est };
-    store.set('pitchlab.range', saved.use); REG_CTX.useTop = uHi;
-    rebuildPresets(true);
-    endTest('Done. Your usable range is ' + noteName(uLo) + ' to ' + noteName(uHi) + ', ' + spanText(uLo, uHi) + '. Pitch match can now use your comfortable zone.');
-  }
 
-  // ---------- range results (both tests) ----------
-  function updateBars() {
-    var A = saved.abs, U = saved.use;
-    $('tbAbsV').classList.toggle('empty', !A); $('tbUseV').classList.toggle('empty', !U);
-    $('tbAbsV').textContent = A ? noteName(A.lo.n) + ' – ' + noteName(A.hi.n) : 'Not done yet';
-    $('tbAbsS').textContent = A ? spanText(A.lo.n, A.hi.n) : 'Every sound you can make, vocal fry and whistle included';
-    $('tbAbsGo').textContent = A ? 'Test again →' : 'Start test →';
-    $('tbUseV').textContent = U ? noteName(U.lo) + ' – ' + noteName(U.hi) : 'Not done yet';
-    $('tbUseS').textContent = U ? spanText(U.lo, U.hi) : 'Notes you can really sing on: chest, mix and head voice, plus your comfortable zone';
-    $('tbUseGo').textContent = U ? 'Test again →' : 'Start test →';
-  }
+  // ---------- range results ----------
   function showResults() {
-    updateBars();
     var A = saved.abs, U = saved.use;
     if (!A && !U) { $('rResult').hidden = true; return; }
     $('rResult').hidden = false;
@@ -1213,11 +1158,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var vl = U ? voiceTypeLikelihood(U.lo, U.hi, (U.tlo + U.thi) / 2) : null, vt = vl ? vl.likely : null;
     var lg = [];
     lg.push(a
-      ? [ABS_COL, 'Absolute range', noteName(a.lo) + ' → ' + noteName(a.hi), spanText(a.lo, a.hi) + '. Every steady sound, vocal fry and whistle included.' + (widened ? ' Includes notes you reached in the usable test.' : '')]
-      : [ABS_COL, 'Absolute range', 'Not measured yet', 'Run the Absolute range test above to add it.']);
+      ? [ABS_COL, 'Absolute range', noteName(a.lo) + ' → ' + noteName(a.hi), spanText(a.lo, a.hi) + '. Every steady sound, vocal fry and whistle included.']
+      : [ABS_COL, 'Absolute range', 'Not measured yet', 'Run the range test above.']);
     lg.push(U
       ? [USE_COL, 'Usable range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. Notes you can sing on, chest to head voice.']
-      : [USE_COL, 'Usable range', 'Not measured yet', 'Run the Usable range test above to add it, along with your comfortable zone and voice type.']);
+      : [USE_COL, 'Usable range', 'None yet', 'All the notes you held were vocal fry or whistle. Run the test again and include some notes in your normal voice.']);
     if (REG_CTX.whistleFloor != null) lg.push([C.coral, 'Whistle break', 'From about ' + noteName(REG_CTX.whistleFloor), 'Where your voice was heard flipping up into whistle register. Notes from here up count as whistle for you.']);
     if (U) lg.push([C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi) + '. ' + (U.est ? 'Estimated from your usable range (step 3 was skipped).' : 'Measured from your easy singing.')]);
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
@@ -1231,7 +1176,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       vl.notes.forEach(function (n) { html += '<p>' + n + '</p>'; });
       html += '<p class="muted">This is a likelihood, not a final answer. Voice type also depends on where your voice shifts between registers and on its tone colour, which later tests will measure.</p>';
       $('rType').innerHTML = html; $('rType').hidden = false;
-    } else { $('rType').innerHTML = '<p class="muted">Do the Usable range test to see your comfortable zone and most likely voice type.</p>'; $('rType').hidden = false; }
+    } else { $('rType').innerHTML = '<p class="muted">Hold some notes in your normal voice (not fry or whistle) to see your comfortable zone and most likely voice type.</p>'; $('rType').hidden = false; }
     drawKeyboard(a, U, vt);
   }
   function drawKeyboard(a, U, vt) {
@@ -1286,7 +1231,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     if (E.hi) marks.push({ m: E.hi.m, color: C.coral, label: 'high ' + noteName(E.hi.n) });
     drawTrail($('cRange'), eng.trail, Object.assign(w, { marks: marks }));
   }
-  showResults();
+  showResults(); rngReset();
 
   // ---------- offline analysis (file + demo) ----------
   var fileTrace = null, fileName = '';
