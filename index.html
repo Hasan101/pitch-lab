@@ -743,13 +743,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       var src = c.createMediaStreamSource(stream);
       var an = c.createAnalyser(); an.fftSize = 16384; /* ~340 ms at 48 kHz (170 ms even at 96 kHz); the detector reads the newest ~140 ms */ src.connect(an);
       eng.src = src; eng.stream = stream; // keep the graph referenced
-      // rolling recording of the last 3 s, so the 2-second hold of a counted note can be played back
-      try {
-        var rec = c.createScriptProcessor(4096, 1, 1), silent = c.createGain(); silent.gain.value = 0;
-        eng.ring = new Float32Array(Math.round(c.sampleRate * 3)); eng.ringPos = 0;
-        rec.onaudioprocess = function (e) { var d = e.inputBuffer.getChannelData(0), r = eng.ring, p = eng.ringPos; for (var i = 0; i < d.length; i++) { r[p] = d[i]; p = p + 1 === r.length ? 0 : p + 1; } eng.ringPos = p; };
-        src.connect(rec); rec.connect(silent); silent.connect(c.destination); eng.rec = rec; eng.recOut = silent;
-      } catch (e2) { eng.ring = null; }
       eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.trail = []; eng.tracker = new PitchTracker();
       eng.breaks = new BreakTracker(); eng.breaks.whistleFloor = REG_CTX.whistleFloor;
       $('micDot').classList.add('on'); $('micLabel').textContent = 'Listening'; $('micBtn').hidden = true;
@@ -795,33 +788,35 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     requestAnimationFrame(loop);
   }
 
-  // ---------- voice clips (play back your own lowest / highest note) ----------
-  // The newest `sec` seconds of the rolling recording, filtered and resampled to 16 kHz,
-  // peak-normalised with short fades, as 16-bit PCM in base64 (~64 KB for 2 s), so it fits in storage.
-  function grabClip(sec) {
-    if (!eng.ring) return null;
-    var sr = eng.ctx.sampleRate, r = eng.ring, L = r.length, n = Math.min(L, Math.round(sr * sec)), start = (eng.ringPos - n + L) % L;
-    var OUT = 16000, m = Math.floor(n * OUT / sr), K = Math.max(1, Math.round(sr / OUT)), tmp = new Float32Array(m), pk = 0, i, k;
-    for (i = 0; i < m; i++) {
-      var j = Math.floor(i * sr / OUT), s = 0; for (k = 0; k < K; k++) s += r[(start + j + k) % L];
-      tmp[i] = s / K; if (Math.abs(tmp[i]) > pk) pk = Math.abs(tmp[i]);
+  // ---------- piano note (to hear the lowest / highest note of your range) ----------
+  // Additive piano: slightly stretched partials (string stiffness), a quick hammer attack, and
+  // upper partials dying away faster than lower ones. Low notes get many partials and a softer
+  // fundamental, so even a phone speaker that cannot play 20-60 Hz still conveys the pitch
+  // (the ear fills in the missing fundamental). Works below the real piano's A0 too.
+  function playPiano(midi, dur) {
+    dur = dur || 2;
+    var c = ctx(); c.resume();
+    var t = c.currentTime + 0.03, f0 = m2f(midi), B = 0.00025, nyq = c.sampleRate * 0.45;
+    var out = c.createGain(), comp = c.createDynamicsCompressor();
+    out.connect(comp); comp.connect(c.destination);
+    var nP = Math.max(6, Math.min(40, Math.floor(6000 / f0))), parts = [], norm = 0, k;
+    for (k = 1; k <= nP; k++) {
+      var fk = k * f0 * Math.sqrt(1 + B * k * k); if (fk > Math.min(nyq, 12000)) break;
+      var amp = Math.pow(k, -1.1);
+      if (f0 < 110) amp *= Math.min(1, 0.25 + 0.75 * (fk / 220));   // soften what small speakers can't play anyway
+      parts.push({ f: fk, a: amp }); norm += amp * amp;
     }
-    var gain = pk > 0 ? 0.85 / pk : 1, pcm = new Int16Array(m), fade = Math.round(OUT * 0.03);
-    for (i = 0; i < m; i++) pcm[i] = Math.round(Math.max(-1, Math.min(1, tmp[i] * gain * Math.min(1, i / fade, (m - 1 - i) / fade))) * 32767);
-    var bytes = new Uint8Array(pcm.buffer), bin = '';
-    for (i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-    return { sr: OUT, b64: btoa(bin) };
-  }
-  function playClip(clip) {
-    return new Promise(function (res) {
-      var c = ctx(); c.resume();
-      var bin = atob(clip.b64), bytes = new Uint8Array(bin.length), i;
-      for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var pcm = new Int16Array(bytes.buffer), b = c.createBuffer(1, pcm.length, clip.sr), ch = b.getChannelData(0);
-      for (i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
-      var s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.onended = res; s.start();
-      eng.muteUntil = performance.now() + b.duration * 1000 + 300; // don't let the mic hear the playback
+    var scale = 0.32 / Math.sqrt(norm || 1);
+    parts.forEach(function (p) {
+      var o = c.createOscillator(), g = c.createGain(), tau = Math.max(0.15, 1.6 / (1 + p.f / 900));
+      o.type = 'sine'; o.frequency.value = p.f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p.a * scale, t + 0.006);
+      g.gain.setTargetAtTime(0, t + 0.006, tau);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.5);
     });
+    out.gain.setValueAtTime(1, t + dur); out.gain.setTargetAtTime(0, t + dur, 0.08);   // key released
+    eng.muteUntil = performance.now() + dur * 1000 + 400;   // the mic must not hear it as singing
+    return sleep(dur * 1000 + 350);
   }
 
   function playTone(midi, dur) {
@@ -1053,7 +1048,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   };
   var saved = { abs: store.get('pitchlab.abs'), use: store.get('pitchlab.range') };
   if (!saved.abs && saved.use && saved.use.alo != null) saved.abs = { lo: { n: saved.use.alo, reg: 'normal' }, hi: { n: saved.use.ahi, reg: 'normal' } };
-  var rng = null, savedClips = store.get('pitchlab.clips');
+  var rng = null;
+  if (store.get('pitchlab.clips')) store.set('pitchlab.clips', null); // voice clips from an earlier version
   REG_CTX.useTop = saved.use ? saved.use.hi : null;
 
   function spanParts(lo, hi) { var s = hi - lo; return { s: s, o: Math.floor(s / 12), r: s % 12 }; }
@@ -1101,13 +1097,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       if (!rng.cur || rng.cur.n !== n) rng.cur = { n: n, t0: Math.max(now - 500, rng.stepT0), added: false };
       var full = heldNoteInfo(eng.trail, now, HOLD_MS);   // the strict 2-second check
       if (full && Math.round(full.m) === n && now - rng.stepT0 >= HOLD_MS) {   // the whole hold happened in this step
-        var lst = rng.step === 'lo' ? rng.loHeld : rng.hiHeld;
-        addHeld(lst, full); setRangeUI();
-        // keep the latest 2 seconds of this hold so it can be played back in the results
-        if (!rng.cur.clipT || now - rng.cur.clipT > 400) {
-          var ent = lst.filter(function (x) { return x.n === n; })[0];
-          if (ent) { var cl = grabClip(HOLD_MS / 1000); if (cl) ent.clip = cl; rng.cur.clipT = now; }
-        }
+        addHeld(rng.step === 'lo' ? rng.loHeld : rng.hiHeld, full); setRangeUI();
         rng.cur.added = true;
         holdUI(1, noteName(full.m) + ' counted. Go further ' + (rng.step === 'lo' ? 'down' : 'up') + ' if you can.');
       } else {
@@ -1153,8 +1143,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   $('rReset').onclick = function () {
     saved.abs = null; saved.use = null; REG_CTX.useTop = null;
     REG_CTX.whistleFloor = null; if (eng.breaks) eng.breaks.whistleFloor = null; store.set('pitchlab.breaks', null);
-    store.set('pitchlab.abs', null); store.set('pitchlab.range', null); savedClips = null; store.set('pitchlab.clips', null);
-    rebuildPresets(); showResults(); rngReset();
+    store.set('pitchlab.abs', null); store.set('pitchlab.range', null);    rebuildPresets(); showResults(); rngReset();
   };
   function finishTess(skipped) {
     if (!rng || rng.step !== 'tess') return;
@@ -1170,10 +1159,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
     saved.abs = null; store.set('pitchlab.abs', null);
     saved.use = { lo: lo, hi: hi, tlo: tLo, thi: tHi, est: est };
-    store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi;
-    savedClips = { lo: E.lo.clip ? { n: lo, clip: E.lo.clip } : null, hi: E.hi.clip ? { n: hi, clip: E.hi.clip } : null };
-    store.set('pitchlab.clips', savedClips);
-    rebuildPresets(true);
+    store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi;    rebuildPresets(true);
     rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
     $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). Pitch match can now use your comfortable zone.';
     showResults();
@@ -1201,26 +1187,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     html += '<p class="muted">This is a likelihood, not a final answer. Voice type also depends on where your voice shifts between registers and on its tone colour, which later tests will measure.</p>';
     $('rType').innerHTML = html; $('rType').hidden = false;
     lastKbd = [null, U, vt]; drawKeyboard(null, U, vt);
-    // player: your own recorded lowest / highest note (only if it belongs to this range)
-    var CL = savedClips || {}, hasLo = CL.lo && CL.lo.n === U.lo, hasHi = CL.hi && CL.hi.n === U.hi;
+    // player: piano notes at the ends of the range
     $('rPlayLo').textContent = '▶ Lowest (' + noteName(U.lo) + ')'; $('rPlayHi').textContent = '▶ Highest (' + noteName(U.hi) + ')';
-    $('rPlayLo').disabled = !hasLo; $('rPlayHi').disabled = !hasHi; $('rPlayBoth').disabled = !(hasLo || hasHi);
-    $('rPlayMsg').textContent = hasLo || hasHi ? 'Your own voice, as the app heard it.' : 'Run the test again to record your notes, then you can hear them here.';
+    $('rPlayMsg').textContent = 'Piano notes at your lowest and highest note.';
   }
   var lastKbd = null, kbdHL = null, playing = false;
   function redrawKbd() { if (lastKbd) drawKeyboard.apply(null, lastKbd); }
   async function playRange(which) {
-    if (playing) return;
-    var CL = savedClips || {}, list = which.map(function (k) { return CL[k]; }).filter(function (x) { return x; });
-    if (!list.length) return;
+    if (playing || !saved.use) return;
+    var notes = which.map(function (k) { return k === 'lo' ? saved.use.lo : saved.use.hi; });
     playing = true;
-    for (var i = 0; i < list.length; i++) {
-      kbdHL = list[i].n; redrawKbd(); $('rPlayMsg').textContent = 'Playing ' + noteName(list[i].n) + '…';
-      await playClip(list[i].clip);
+    for (var i = 0; i < notes.length; i++) {
+      kbdHL = notes[i]; redrawKbd(); $('rPlayMsg').textContent = 'Playing ' + noteName(notes[i]) + '…';
+      await playPiano(notes[i], 2);
       kbdHL = null; redrawKbd();
-      if (i < list.length - 1) await sleep(400);
+      if (i < notes.length - 1) await sleep(250);
     }
-    $('rPlayMsg').textContent = 'Your own voice, as the app heard it.';
+    $('rPlayMsg').textContent = 'Piano notes at your lowest and highest note.';
     playing = false;
   }
   $('rPlayBoth').onclick = function () { playRange(['lo', 'hi']); };
