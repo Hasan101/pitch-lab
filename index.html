@@ -248,7 +248,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   </section>
 
   <footer>
-    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to C1. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play.
+    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play.
   </footer>
 </div>
 
@@ -436,11 +436,14 @@ function pyinBand(x, sr, fmin, fmax, W) {
 
 // Three views so every register gets a suitable window:
 //  high: newest ~43 ms at full rate, 60-4800 Hz (fast, precise for high notes)
-//  low:  newest ~100 ms decimated to ~11-12 kHz, 30-150 Hz (2-3 periods of C1)
-//  envelope: the amplitude envelope of that same 100 ms, 30-150 Hz. Vocal fry is a train of
+//  low:  newest ~135 ms decimated to ~11-12 kHz, 20-150 Hz (down to about E0/F0: one F0 cycle
+//    is 46 ms, so the window holds about three of them)
+//  envelope: the amplitude envelope of that same 135 ms, 20-150 Hz. Vocal fry is a train of
 //    separate glottal pulses whose fine waveform decorrelates from pulse to pulse (jitter), but
 //    whose loudness envelope still repeats at the pulse rate, which is the pitch you hear.
-// x must hold at least ~110 ms of audio.
+//    Phone mics barely pass 20-30 Hz, but each pulse is a sharp click full of higher frequencies,
+//    so the pulse rate still shows up in the envelope.
+// x must hold at least ~140 ms of audio.
 function pyinCandidates(x, sr) {
   var hiLen = Math.min(x.length, Math.round(sr * 0.043)), hiW = Math.round(sr * 0.022);
   var hi = pyinBand(x.subarray(x.length - hiLen), sr, 60, 4800, hiW);
@@ -453,18 +456,21 @@ function pyinCandidates(x, sr) {
     // 0.3-2% energy at F#6 was confirmed by the singer to be his normal (F#6) whistle
     var f = m2f(c.m); if (goertzelPow(x, sr, f / 2) > (c.m >= 96 ? 0.003 : 0.03) * goertzelPow(x, sr, f)) c.m -= 12;
   });
-  var loLen = Math.min(x.length, Math.round(sr * 0.1)), D = Math.max(1, Math.floor(sr / 11025)), n = Math.floor(loLen / D);
+  var loLen = Math.min(x.length, Math.round(sr * 0.135)), D = Math.max(1, Math.floor(sr / 11025)), n = Math.floor(loLen / D);
   var off = x.length - n * D, dec = new Float32Array(n), i, k;
   for (i = 0; i < n; i++) { var s = 0; for (k = 0; k < D; k++) s += x[off + i * D + k]; dec[i] = s / D; }
   var lsr = sr / D;
-  var lo = pyinBand(dec, lsr, 30, 150, Math.round(lsr * 0.066));
+  var lo = pyinBand(dec, lsr, 20, 150, Math.round(lsr * 0.066));
   // envelope: rectify, smooth (~200 Hz one-pole), decimate x4, remove mean
   var a = Math.exp(-2 * Math.PI * 200 / lsr), y = 0, ne = Math.floor(n / 4), env = new Float32Array(ne), mean = 0;
   for (i = 0; i < ne * 4; i++) { y = a * y + (1 - a) * Math.abs(dec[i]); if ((i & 3) === 3) { env[i >> 2] = y; mean += y; } }
   mean /= ne || 1; for (i = 0; i < ne; i++) env[i] -= mean;
-  var esr = lsr / 4, en = pyinBand(env, esr, 30, 150, Math.round(esr * 0.066));
+  var esr = lsr / 4, en = pyinBand(env, esr, 20, 150, Math.round(esr * 0.066));
   var cut = f2m(75), low = [];
-  lo.concat(en).forEach(function (c) { if (c.m < cut) low.push(c); });
+  // below B0 (31 Hz) a sound must still repeat somewhat (real fry measured irregularity 0.1-0.7;
+  // breath, taps and handling noise 0.6-2.3), otherwise rumble would read as a very low note
+  var noisy = lo.cmMin == null || lo.cmMin > 0.8, sub = f2m(31);
+  lo.concat(en).forEach(function (c) { if (c.m < cut && !(noisy && c.m < sub)) low.push(c); });
   // keep the stronger of duplicate low candidates (same 20-cent bin)
   low.sort(function (p, q) { return q.p - p.p; });
   var lowKept = []; low.forEach(function (c) { if (!lowKept.some(function (q) { return Math.abs(q.m - c.m) < 0.3; })) lowKept.push(c); });
@@ -617,11 +623,11 @@ function tessitura(pitches) {
   return { lo: s[Math.floor(s.length * 0.2)], hi: s[Math.floor(s.length * 0.8)] };
 }
 
-// HMM over pitch bins (20 cents, C1..C8) x {voiced, unvoiced}; online Viterbi with a short
+// HMM over pitch bins (20 cents, E0..C8) x {voiced, unvoiced}; online Viterbi with a short
 // fixed-lag backtrack so the line drawn on screen can be corrected a few frames back.
 function PitchTracker(opt) {
   opt = opt || {};
-  this.lo = opt.lo || 24; this.hi = opt.hi || 108; this.res = opt.res || 0.2;
+  this.lo = opt.lo || 16; this.hi = opt.hi || 108; this.res = opt.res || 0.2;
   this.nb = Math.round((this.hi - this.lo) / this.res) + 1;
   this.J = opt.maxJump || 15;              // max bins moved per frame (3 semitones per ~16 ms)
   this.lag = opt.lag || 8;
@@ -729,7 +735,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'Unsupported' };
       var stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       var src = c.createMediaStreamSource(stream);
-      var an = c.createAnalyser(); an.fftSize = 8192; /* ~170 ms buffer; the detector reads the newest ~120 ms */ src.connect(an);
+      var an = c.createAnalyser(); an.fftSize = 16384; /* ~340 ms at 48 kHz (170 ms even at 96 kHz); the detector reads the newest ~140 ms */ src.connect(an);
       eng.src = src; eng.stream = stream; // keep the graph referenced
       eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.trail = []; eng.tracker = new PitchTracker();
       eng.breaks = new BreakTracker(); eng.breaks.whistleFloor = REG_CTX.whistleFloor;
@@ -752,7 +758,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     if (!eng.on) return;
     var now = performance.now();
     eng.an.getFloatTimeDomainData(eng.buf);
-    var sr = eng.ctx.sampleRate, win = eng.buf.subarray(eng.buf.length - Math.round(sr * 0.12));
+    var sr = eng.ctx.sampleRate, win = eng.buf.subarray(eng.buf.length - Math.round(sr * 0.14));
     var level = rms(win.subarray(win.length - Math.round(sr * 0.05)));
     $('lvl').style.width = Math.min(100, level * 600) + '%';
     // pYIN candidates -> HMM tracker. The tracker returns its best path for the last few frames,
@@ -1150,7 +1156,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var cv = $('cKbd'); if (!cv.clientWidth) return;
     var F = fit(cv), g = F.g, w = F.w, h = F.h, mono = css.getPropertyValue('--mono');
     var ns = []; if (a) ns.push(a.lo, a.hi); if (U) ns.push(U.lo, U.hi); if (vt) ns.push(vt.lo, vt.hi);
-    var from = Math.max(24, Math.floor((Math.min.apply(null, ns) - 2) / 12) * 12), to = Math.min(108, Math.ceil((Math.max.apply(null, ns) + 2) / 12) * 12);
+    var from = Math.max(12, Math.floor((Math.min.apply(null, ns) - 2) / 12) * 12), to = Math.min(108, Math.ceil((Math.max.apply(null, ns) + 2) / 12) * 12);
     while (to - from < 36 && (from > 24 || to < 108)) { if (to < 108) to += 12; if (to - from < 36 && from > 24) from -= 12; }
     var whites = []; for (var n = from; n <= to; n++) if ([1, 3, 6, 8, 10].indexOf(n % 12) < 0) whites.push(n);
     var kw = w / whites.length;
@@ -1203,7 +1209,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   // ---------- offline analysis (file + demo) ----------
   var fileTrace = null, fileName = '';
   async function analyze(x, sr, onProgress) {
-    var buf = Math.round(sr * 0.12), hop = Math.round(sr / 60), out = [], peak = 0, n = Math.min(x.length, sr * 60), i;
+    var buf = Math.round(sr * 0.14), hop = Math.round(sr / 60), out = [], peak = 0, n = Math.min(x.length, sr * 60), i;
     for (i = buf; i <= n; i += hop * 4) peak = Math.max(peak, rms(x.subarray(i - Math.round(sr * 0.05), i)));
     var gate = Math.max(0.002, peak * 0.05), tr = new PitchTracker();
     for (i = buf; i <= n; i += hop) {
