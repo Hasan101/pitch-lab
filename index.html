@@ -1134,11 +1134,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   // Typical untrained singing range: about 1.5-2.5 octaves.
   function rangeBand(st) {
     var o = st / 12;
-    if (o < 1.5) return { title: 'Narrower range', text: 'Your range is narrower than most people\'s. Ranges usually grow with practice.' };
-    if (o < 2.5) return { title: 'Typical range', text: 'Your range is about as wide as most people\'s.' };
-    if (o < 3.5) return { title: 'Wide range', text: 'Your range is wider than most people\'s.' };
-    if (o < 4.5) return { title: 'Very wide range', text: 'Your range is much wider than most people\'s, which is uncommon.' };
-    return { title: 'Exceptionally wide range', text: 'A range this wide is rare. It usually includes very low or very high special sounds.' };
+    if (o < 1.5) return { title: 'A narrower range', text: 'Your range is narrower than most people\'s. Ranges usually grow with practice.' };
+    if (o < 2.5) return { title: 'A typical range', text: 'Your range is about as wide as most people\'s.' };
+    if (o < 3.5) return { title: 'A wide range', text: 'Your range is wider than most people\'s.' };
+    if (o < 4.5) return { title: 'A very wide range', text: 'Your range is much wider than most people\'s, which is uncommon.' };
+    return { title: 'An exceptionally wide range', text: 'A range this wide is rare. It usually includes very low or very high special sounds.' };
   }
 
   function rngReset() {
