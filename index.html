@@ -1243,20 +1243,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var U = saved.use;
     if (!U) { $('rResult').hidden = true; return; }
     $('rResult').hidden = false;
-    var vl = voiceTypeLikelihood(U.lo, U.hi, (U.tlo + U.thi) / 2), vt = vl.likely;
+    // Voice type from where the voice is comfortable (step 3), like a voice teacher would judge it,
+    // not from the extremes. If step 3 was skipped, from the middle of the range instead.
+    var fromZone = !U.est, centre = fromZone ? (U.tlo + U.thi) / 2 : (U.lo + U.hi) / 2;
+    var ranked = VOICE_TYPES.map(function (v) { return { type: v, d: Math.abs(centre - (v.lo + v.hi) / 2) }; }).sort(function (a, b) { return a.d - b.d; });
+    var vt = ranked[0].type, alts = ranked.slice(1).filter(function (x) { return x.d <= ranked[0].d + 2; }).slice(0, 2).map(function (x) { return x.type; });
     var lg = [
       [USE_COL, 'Your range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. Every note you held steadily for 2 seconds.'],
       [C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi) + '. ' + (U.est ? 'Estimated from your range (step 3 was skipped).' : 'Measured from your easy singing.')]
     ];
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
     $('rCap').textContent = 'Blue keys: your range. Green underline: comfortable zone. Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').';
-    var r = noteName(U.lo) + ' to ' + noteName(U.hi);
-    var html = '<h3>You are most likely a ' + vt.name + '</h3><p>A ' + vt.name + ' is ' + vt.about + '. ' + (vl.fit === 'good' ? 'Your range of ' + r + ' fits that well.' : vl.fit === 'wide' ? 'Your range of ' + r + ' is wider than any single voice type, and its middle sits closest to a ' + vt.name + '.' : 'Your range of ' + r + ' overlaps most with a ' + vt.name + ', though not completely.') + '</p>';
-    if (vl.possible.length) html += '<p>' + vl.possible.map(function (v) { return cap(v.name); }).join(' or ') + (vl.possible.length > 1 ? ' are' : ' is') + ' also possible: ' + vl.possible.map(function (v) { return 'a ' + v.name + ' is ' + v.about; }).join('; ') + '.</p>';
+    var html;
+    if (fromZone) {
+      html = '<h3>You are most likely a ' + vt.name + '</h3><p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + ', sits closest to a ' + vt.name + '. A ' + vt.name + ' is ' + vt.about + '.</p>';
+    } else {
+      html = '<h3>Your voice is closest to a ' + vt.name + '</h3><p>You skipped the comfortable-zone step, so this is based on the middle of your range (' + noteName(centre) + '), which sits closest to a ' + vt.name + '. A ' + vt.name + ' is ' + vt.about + '. For a more reliable answer, run the test again and do step 3.</p>';
+    }
+    if (alts.length) html += '<p>' + alts.map(function (v) { return cap(v.name); }).join(' or ') + (alts.length > 1 ? ' are' : ' is') + ' also close: ' + alts.map(function (v) { return 'a ' + v.name + ' is ' + v.about; }).join('; ') + '.</p>';
     html += '<p>Your comfortable zone, ' + noteName(U.tlo) + ' to ' + noteName(U.thi) + (U.est ? ' (an estimate)' : '') + ', is where songs and exercises will feel easiest. Pick songs whose melody stays mostly inside it.</p>';
-    // keep the range-size note; leave out the ones that name vocal fry or whistle
-    vl.notes.filter(function (n) { return !/fry|whistle/i.test(n); }).forEach(function (n) { html += '<p>' + n + '</p>'; });
-    html += '<p class="muted">This is a likelihood, not a final answer. Voice type also depends on where your voice shifts between registers and on its tone colour, which later tests will measure.</p>';
+    html += '<p class="muted">Voice type is judged from where your voice is comfortable, not from how low or high it can go. It is a likelihood, not a final answer: it also depends on where your voice shifts between registers and on its tone colour.</p>';
     $('rType').innerHTML = html; $('rType').hidden = false;
     lastKbd = [null, U, vt]; drawKeyboard(null, U, vt);
     // player: piano notes at the ends of the range
