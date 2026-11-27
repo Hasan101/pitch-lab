@@ -1129,6 +1129,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
   function shortSpan(lo, hi) { return ((hi - lo) / 12).toFixed(1) + ' oct'; }
   function spanText(lo, hi) { var s = hi - lo; return shortSpan(lo, hi) + ' - ' + s + (s === 1 ? ' semitone' : ' semitones'); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  // How wide a range is, in rough bands. There is no reliable data for exact percentages (and this
+  // test also counts very low and very high special sounds), so the wording stays approximate.
+  // Typical untrained singing range: about 1.5-2.5 octaves.
+  function rangeBand(st) {
+    var o = st / 12;
+    if (o < 1.5) return 'A narrower range than most people\'s; ranges usually grow with practice.';
+    if (o < 2.5) return 'A typical range, like most people\'s.';
+    if (o < 3.5) return 'Wider than most people\'s range.';
+    if (o < 4.5) return 'A very wide range, uncommon.';
+    return 'An exceptionally wide range, rare (it usually includes very low or very high special sounds).';
+  }
 
   function rngReset() {
     rng = { step: 'lo', loHeld: [], hiHeld: [], tessPts: [], cur: null, stepT0: performance.now() };
@@ -1233,7 +1244,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     saved.use = { lo: lo, hi: hi, tlo: tLo, thi: tHi, est: est };
     store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi;    rebuildPresets(true);
     rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
-    $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). Pitch match can now use your comfortable zone.';
+    $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). ' + rangeBand(hi - lo) + ' Pitch match can now use your comfortable zone.';
     showResults();
     $('rResult').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -1249,7 +1260,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var ranked = VOICE_TYPES.map(function (v) { return { type: v, d: Math.abs(centre - (v.lo + v.hi) / 2) }; }).sort(function (a, b) { return a.d - b.d; });
     var vt = ranked[0].type, alts = ranked.slice(1).filter(function (x) { return x.d <= ranked[0].d + 2; }).slice(0, 2).map(function (x) { return x.type; });
     var lg = [
-      [USE_COL, 'Your range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. Every note you held steadily for 2 seconds.'],
+      [USE_COL, 'Your range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi) + '. ' + rangeBand(U.hi - U.lo) + ' Every note you held steadily for 2 seconds counts.'],
       [C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi) + '. ' + (U.est ? 'Estimated from your range (step 3 was skipped).' : 'Measured from your easy singing.')]
     ];
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
