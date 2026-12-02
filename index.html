@@ -72,7 +72,8 @@ p{margin:0}
 .nc.g{border-color:color-mix(in srgb,var(--good) 60%,transparent)}
 .nc.w{border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
 .nc.b{border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
-.final{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;background:var(--panel2);border-radius:14px;padding:16px}
+.final{display:flex;flex-direction:column;gap:12px}
+.final>div{background:var(--panel2);border-radius:14px;padding:16px}
 .final .big{font-family:var(--display);font-weight:800;font-size:64px;line-height:1}
 .stars{font-size:22px;letter-spacing:4px;color:var(--warn)}
 .stars .off{color:var(--line)}
@@ -139,8 +140,8 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .rank{display:flex;align-items:center;gap:8px;margin-top:8px;font:700 15px var(--display);letter-spacing:.04em;text-transform:uppercase}
 .rank svg{width:68px;height:68px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .tt .pbw{display:flex;align-items:center;gap:8px}
-.tt .pbr:not(:empty){width:62px;height:62px;flex:none;border-radius:50%;background:radial-gradient(circle,#1b2740 0,#0b1322 72%);box-shadow:0 0 0 2px rgba(11,19,34,.35),0 3px 8px rgba(0,0,0,.3);display:grid;place-items:center;margin:-6px 0}
-.tt .pbw svg{width:58px;height:58px;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.tt .pbr:not(:empty){width:60px;height:60px;flex:none;margin:-6px 0}
+.tt .pbw svg{width:60px;height:60px;display:block;filter:drop-shadow(0 2px 3px rgba(11,19,34,.45))}
 .ranks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px 4px}
 .ranks div{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
 .ranks svg{width:100%;max-width:46px;aspect-ratio:1;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -283,7 +284,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     </div>
     <div id="rResult" hidden style="display:flex;flex-direction:column;gap:12px">
       <div class="row between"><h3>Your range</h3><button class="btn ghost" id="rReset">Clear results</button></div>
-      <div class="final" id="rOct" style="grid-template-columns:1fr"></div>
+      <div class="final" id="rOct"></div>
       <div class="row" id="rPlay">
         <button class="btn sky" id="rPlayBoth">▶ Hear my range</button>
         <button class="chip" id="rPlayLo">▶ Lowest</button>
@@ -1278,7 +1279,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     var poly = function (pts, fill, sw, stroke) { return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + (stroke || ink) + '" stroke-width="' + (sw == null ? 2.5 : sw) + '" stroke-linejoin="round"/>'; };
     var chev = function (y) { return '<path d="M35 ' + y + ' L50 ' + (y + 10) + ' L65 ' + y + '" fill="none" stroke="' + ink + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 ' + y + ' L50 ' + (y + 10) + ' L65 ' + y + '" fill="none" stroke="' + r.hi + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'; };
     var rays = function (n, r1, r2, fill, op) { return '<polygon points="' + star(50, 50, r2, r1, n) + '" fill="' + fill + '" opacity="' + (op || 1) + '" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/>'; };
-    var sparkle = function (x, y, s) { return '<path d="M' + x + ' ' + (y - s) + ' Q' + x + ' ' + y + ' ' + (x + s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + s) + ' Q' + x + ' ' + y + ' ' + (x - s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - s) + ' Z" fill="#fff"/>'; };
+    var sparkle = function () { return ''; }; // no sparkle dots (Hasan preferred the badges without them)
     var wings = function (n, fill, rootY, len) {
       var s = '';
       [-1, 1].forEach(function (sd) {
@@ -1717,7 +1718,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       [C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi)]
     ];
     var rb = pbGet('range');
-    $('rOct').innerHTML = '<div class="big">' + octaves(U.hi - U.lo) + '<span style="font-size:24px"> octaves</span></div><div class="muted" style="font-size:13px">' + noteName(U.lo) + ' to ' + noteName(U.hi) + (rb != null && rb > U.hi - U.lo ? ' · Personal best: ' + octaves(rb) + ' octaves' : rb != null ? ' · Your personal best' : '') + '</div>' + rankHTML(rankForRange(U.hi - U.lo));
+    $('rOct').innerHTML = '<div><div class="big">' + octaves(U.hi - U.lo) + '<span style="font-size:24px"> octaves</span></div><div class="muted" style="font-size:13px">' + noteName(U.lo) + ' to ' + noteName(U.hi) + (rb != null && rb > U.hi - U.lo ? ' · Personal best: ' + octaves(rb) + ' octaves' : rb != null ? ' · Your personal best' : '') + '</div>' + rankHTML(rankForRange(U.hi - U.lo)) + '</div>';
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
     $('rCap').textContent = 'Blue keys: your range. Green underline: comfortable zone. Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').';
     // the explanations live here, under the two range boxes
