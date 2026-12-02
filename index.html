@@ -26,7 +26,7 @@ h3{font-family:var(--display);font-weight:600;font-size:17px;margin:0}
 p{margin:0}
 .muted{color:var(--muted)}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--panel);padding:4px;border-radius:14px;border:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--panel);padding:4px;border-radius:14px;border:1px solid var(--line)}
 .tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:10px 6px;border-radius:10px;cursor:pointer;min-width:0}
 .tabs button[aria-selected="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
 .tabs button:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
@@ -126,7 +126,7 @@ ul.tips{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:
 .vtype h3{font-size:19px}
 footer{color:var(--muted);font-size:12px;line-height:1.6}
 @media (max-width:560px){
-  .tabs{grid-template-columns:repeat(2,1fr)}
+  .tabs{grid-template-columns:repeat(3,1fr)}
   .tuner{grid-template-columns:1fr;gap:8px}
   .tests{grid-template-columns:1fr}
   .cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
@@ -157,6 +157,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     <button role="tab" aria-selected="true" data-tab="tuner" id="t-tuner">Live pitch</button>
     <button role="tab" aria-selected="false" data-tab="game" id="t-game">Pitch match</button>
     <button role="tab" aria-selected="false" data-tab="range" id="t-range">Range finder</button>
+    <button role="tab" aria-selected="false" data-tab="ex" id="t-ex">Exercises</button>
     <button role="tab" aria-selected="false" data-tab="file" id="t-file">Analyze a clip</button>
   </nav>
 
@@ -241,6 +242,28 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <p class="muted" id="rCap" style="font-size:13px"></p>
       <div class="vtype" id="rType"></div>
     </div>
+  </section>
+
+  <!-- EXERCISES -->
+  <section class="card" id="v-ex" hidden>
+    <div class="row between">
+      <h2>Exercises</h2>
+      <span class="muted" style="font-size:13px" id="exZone"></span>
+    </div>
+    <div class="row" id="exPick" role="group" aria-label="Exercise"></div>
+    <p class="muted" id="exDesc" style="font-size:14px"></p>
+    <div class="stage">
+      <div>
+        <div class="phase" id="exPhase">Ready</div>
+        <div class="target" id="exBig">–</div>
+        <p class="muted" id="exMsg">Press start.</p>
+      </div>
+      <div class="row"><button class="btn" id="exStart">Start</button></div>
+    </div>
+    <div class="timer"><i id="exTimer"></i></div>
+    <canvas class="trail" id="cEx"></canvas>
+    <div class="cards" id="exCards" hidden></div>
+    <div id="exResult" hidden></div>
   </section>
 
   <!-- ANALYZE A CLIP -->
@@ -964,7 +987,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     b.onclick = function () {
       tab = b.dataset.tab;
       document.querySelectorAll('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b); });
-      ['tuner', 'game', 'range', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+      ['tuner', 'game', 'range', 'ex', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+      if (tab === 'ex') exShow();
       if (tab === 'file') drawFile(); else if (!eng.on) renderIdle();
       if (tab === 'range') showResults();
     };
@@ -974,6 +998,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     if (tab === 'tuner') renderTuner(now);
     else if (tab === 'game') renderGame(now);
     else if (tab === 'range') renderRange(now);
+    else if (tab === 'ex') renderEx(now);
   }
 
   // ---------- live pitch ----------
@@ -1354,6 +1379,202 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     drawTrail($('cRange'), eng.trail, Object.assign(w, { marks: marks }));
   }
   showResults(); rngReset();
+
+  // ---------- exercises ----------
+  // Long note (breath control), Scale match (pitch accuracy), Siren (range). They use the comfortable
+  // zone from the range test when there is one, otherwise a middle default (C3-C4).
+  var EX = {
+    long: { name: 'Long note', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score is how long you held it and how steady it stayed.' },
+    scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes going up (do re mi fa sol) inside your comfortable zone. Then sing them back one at a time as each note lights up. Each note is a hit or a miss.' },
+    siren: { name: 'Siren', desc: 'Range. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". The app shows how far you went and sets a goal just past it for next time.' }
+  };
+  var ex = { kind: 'long', running: false, token: 0, phase: 'idle', ps: 0, plen: 1, target: null, ln: null, sir: null };
+  function exZone() { var u = saved.use; return u ? { lo: u.tlo, hi: Math.max(u.thi, u.tlo + 4), mine: true } : { lo: 48, hi: 60, mine: false }; }
+  function exBest(k) { return store.get('pitchlab.ex.' + k); }
+  function exPhase(p, len, label) {
+    ex.phase = p; ex.ps = performance.now(); ex.plen = len || 1;
+    var el = $('exPhase'); el.className = 'phase' + (p === 'sing' ? ' sing' : ''); el.textContent = label || { listen: 'Listen', sing: 'Sing now', idle: 'Ready', done: 'Done' }[p];
+  }
+  function exShow() {
+    var z = exZone();
+    $('exZone').textContent = z.mine ? 'Using your comfortable zone ' + noteName(z.lo) + '–' + noteName(z.hi) : 'Do the range test first to use your own comfortable zone';
+    var row = $('exPick'); row.innerHTML = '';
+    Object.keys(EX).forEach(function (k) {
+      var b = document.createElement('button'); b.className = 'chip'; b.textContent = EX[k].name; b.setAttribute('aria-pressed', k === ex.kind);
+      b.onclick = function () { if (ex.running) return; ex.kind = k; exShow(); }; row.appendChild(b);
+    });
+    $('exDesc').textContent = EX[ex.kind].desc;
+    if (!ex.running) {
+      var best = exBest(ex.kind);
+      $('exBig').textContent = '–'; $('exStart').textContent = 'Start';
+      $('exMsg').textContent = best ? 'Your best: ' + exBestText(ex.kind, best) + '. Press start to try to beat it.' : 'Press start.';
+      $('exResult').hidden = true; $('exCards').hidden = ex.kind !== 'scale'; exPhase('idle');
+      if (ex.kind === 'scale') exScaleCards(exScaleNotes(), [], -1);
+    }
+  }
+  function exBestText(k, b) {
+    if (k === 'long') return b.sec.toFixed(1) + ' s';
+    if (k === 'scale') return b.hits + ' of 5 hits';
+    return noteName(b.lo) + ' to ' + noteName(b.hi);
+  }
+  function exStop(msg) {
+    ex.token++; ex.running = false; ex.target = null; exPhase('idle'); $('exStart').textContent = 'Start';
+    if (msg) $('exMsg').textContent = msg;
+  }
+  $('exStart').onclick = async function () {
+    if (ex.running) {
+      if (ex.kind === 'siren' && ex.phase === 'sing') { exSirenFinish(); return; }
+      exStop('Stopped.'); return;
+    }
+    if (!eng.on && !(await startMic())) return;
+    ex.running = true; $('exStart').textContent = ex.kind === 'siren' ? 'Done' : 'Stop'; $('exResult').hidden = true;
+    var tok = ++ex.token;
+    if (ex.kind === 'long') exLong(tok); else if (ex.kind === 'scale') exScale(tok); else exSiren(tok);
+  };
+  function exResult(html) { $('exResult').innerHTML = html; $('exResult').hidden = false; }
+
+  // --- Long note: lock onto the first steady note, count until the voice stops or drifts away ---
+  async function exLong(tok) {
+    var z = exZone(), ref = Math.round((z.lo + z.hi) / 2);
+    ex.target = ref; $('exBig').textContent = noteName(ref);
+    exPhase('listen', 1500); $('exMsg').textContent = 'Listen to the note, then take a deep breath.';
+    await playPiano(ref, 1.5);
+    if (tok !== ex.token) return;
+    ex.ln = { started: false, lock: null, t0: 0, lastOn: 0, cents: [], since: performance.now() };
+    exPhase('sing', 20000); $('exMsg').textContent = 'Sing this note (or any comfortable note) and hold it as long as you can.';
+  }
+  eng.subs.push(function (m, now) {
+    if (!ex.running || ex.kind !== 'long' || ex.phase !== 'sing' || !ex.ln) return;
+    var L = ex.ln;
+    if (!L.started) {
+      var w = eng.trail.filter(function (s) { return s.t >= now - 400 && s.t >= L.since; });
+      var v = w.filter(function (s) { return s.m != null; }).map(function (s) { return s.m; });
+      // time-based (not frame-count based), so it works on slower phones too
+      if (w.length >= 8 && w[0].t <= now - 330 && v.length >= 0.8 * w.length) {
+        var md = median(v);
+        if (v.every(function (x) { return Math.abs(x - md) <= 1; })) { L.started = true; L.lock = md; L.t0 = w[0].t; L.lastOn = now; ex.target = Math.round(md); $('exBig').textContent = noteName(md); }
+      }
+      if (!L.started && now - L.since > 10000) exStop('No steady note heard. Sing a bit louder and hold one note.');
+      return;
+    }
+    if (m != null && Math.abs(m - L.lock) <= 1) { L.lastOn = now; L.cents.push((m - L.lock) * 100); }
+    var sec = (L.lastOn - L.t0) / 1000;
+    $('exMsg').textContent = 'Holding ' + noteName(L.lock) + ': ' + sec.toFixed(1) + ' s. Keep going…';
+    if (now - L.lastOn > 400 || sec > 90) exLongFinish();
+  });
+  function exLongFinish() {
+    var L = ex.ln, sec = Math.max(0, (L.lastOn - L.t0) / 1000), wob = L.cents.length > 10 ? stdev(L.cents) : 0;
+    var steady = wob < 10 ? 'rock solid' : wob < 20 ? 'steady' : wob < 35 ? 'a little wavery' : 'shaky';
+    var best = exBest('long'), isBest = !best || sec > best.sec;
+    if (isBest && sec > 0.5) store.set('pitchlab.ex.long', { sec: sec, note: Math.round(L.lock) });
+    exStop(); exPhase('done');
+    $('exMsg').textContent = 'You held ' + noteName(L.lock) + ' for ' + sec.toFixed(1) + ' seconds.';
+    var tip = sec < 10 ? 'Most adults manage 10–20 seconds at first. Breathe low into your belly, not your shoulders, and let the air out slowly.' : sec < 20 ? 'A good, solid breath. Practising this daily usually adds a few seconds every week.' : 'Excellent breath control. Over 20 seconds is a strong result.';
+    var tip2 = wob >= 20 ? ' Your pitch moved a bit while holding; try a softer, relaxed sound and keep the volume even.' : '';
+    exResult('<div class="final"><div><div class="big">' + sec.toFixed(1) + '<span style="font-size:24px"> s</span></div><div class="muted" style="font-size:13px">' + (isBest ? 'New best!' : 'Best: ' + best.sec.toFixed(1) + ' s') + '</div></div><div><h3>Steadiness: ' + steady + '</h3><ul class="tips"><li>Your pitch stayed within about ±' + Math.round(wob) + ' cents (100 cents = one semitone).</li><li>' + tip + tip2 + '</li></ul></div></div>');
+  }
+
+  // --- Scale match: do re mi fa sol inside the comfortable zone ---
+  function exScaleNotes() { var z = exZone(), root = z.hi - z.lo >= 7 ? Math.round(z.lo) : Math.round((z.lo + z.hi) / 2) - 3; return [0, 2, 4, 5, 7].map(function (i) { return root + i; }); }
+  function exScaleCards(notes, res, now) {
+    $('exCards').hidden = false;
+    $('exCards').innerHTML = notes.map(function (n, i) {
+      var r = res[i], cls = 'nc', s = '·', l = '&nbsp;';
+      if (r) { cls += r.hit ? ' g' : ' b'; s = r.hit ? '✓' : '✗'; l = r.none ? 'not heard' : (Math.abs(r.bias) < 15 ? 'spot on' : Math.round(Math.abs(r.bias)) + '¢ ' + (r.bias > 0 ? 'sharp' : 'flat')); }
+      if (i === now) cls += ' now';
+      return '<div class="' + cls + '"><div class="n">' + noteName(n) + '</div><div class="s">' + s + '</div><div class="l">' + l + '</div></div>';
+    }).join('');
+  }
+  async function exScale(tok) {
+    var notes = exScaleNotes(), res = [], i;
+    exPhase('listen', notes.length * 950); $('exMsg').textContent = 'Listen to the 5 notes.';
+    for (i = 0; i < notes.length; i++) {
+      if (tok !== ex.token) return;
+      exScaleCards(notes, res, i); ex.target = notes[i]; $('exBig').textContent = noteName(notes[i]);
+      await playPiano(notes[i], 0.6);
+    }
+    await sleep(400);
+    for (i = 0; i < notes.length; i++) {
+      if (tok !== ex.token) return;
+      exScaleCards(notes, res, i); ex.target = notes[i]; $('exBig').textContent = noteName(notes[i]);
+      exPhase('sing', 1800); $('exMsg').textContent = 'Sing note ' + (i + 1) + ' of 5 and hold it.';
+      var samples = await capture(1800);
+      if (tok !== ex.token) return;
+      var r = scoreNote(samples, notes[i]);
+      r.hit = !r.none && r.absErr <= 50 && r.voicedFrac >= 0.4;
+      res.push(r); exScaleCards(notes, res, -1);
+      await sleep(250);
+    }
+    var hits = res.filter(function (r) { return r.hit; }).length, best = exBest('scale'), isBest = !best || hits > best.hits;
+    if (isBest) store.set('pitchlab.ex.scale', { hits: hits });
+    exStop(); exPhase('done'); ex.target = null;
+    $('exMsg').textContent = hits + ' of 5 notes hit.';
+    var heard = res.filter(function (r) { return !r.none; }), bias = heard.length ? mean(heard.map(function (r) { return r.bias; })) : 0;
+    var tips = [];
+    tips.push(hits === 5 ? 'Perfect run. Try again for a clean streak, or redo the range test so the scale moves with your zone.' : hits >= 3 ? 'Good. A hit means you landed within half a semitone of the note on average.' : 'Keep at it. Hum the note quietly first, then open into the vowel.');
+    if (heard.length && Math.abs(bias) >= 20) tips.push('You tend to land ' + (bias > 0 ? 'sharp (a bit high)' : 'flat (a bit low)') + ', by about ' + Math.round(Math.abs(bias)) + ' cents.');
+    exResult('<div class="final"><div><div class="big">' + hits + '<span style="font-size:24px">/5</span></div><div class="muted" style="font-size:13px">' + (isBest ? 'New best!' : 'Best: ' + best.hits + '/5') + '</div></div><div><h3>' + (hits === 5 ? 'Perfect scale' : hits >= 3 ? 'Nice work' : 'Warming up') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
+  }
+
+  // --- Siren: record a slide, measure how low and high it went ---
+  async function exSiren(tok) {
+    var best = exBest('siren'), z = exZone();
+    $('exBig').textContent = best ? noteName(best.hi + 1) : '↗';
+    ex.sir = { t0: performance.now(), voiced: false, lastV: 0 };
+    exPhase('sing', 20000);
+    $('exMsg').textContent = (best ? 'Goal: reach ' + noteName(best.hi + 1) + ' at the top' + (best.lo > 24 ? ' and ' + noteName(best.lo - 1) + ' at the bottom' : '') + '. ' : '') + 'Slide slowly up as high as you can, then back down. Press Done when finished.';
+    ex.target = null;
+  }
+  eng.subs.push(function (m, now) {
+    if (!ex.running || ex.kind !== 'siren' || ex.phase !== 'sing' || !ex.sir) return;
+    if (m != null) { ex.sir.voiced = true; ex.sir.lastV = now; }
+    if ((ex.sir.voiced && now - ex.sir.lastV > 1500) || now - ex.sir.t0 > 20000) exSirenFinish();
+  });
+  function exSirenFinish() {
+    var S = ex.sir, pts = eng.trail.filter(function (s) { return s.t >= S.t0; });
+    var v = pts.filter(function (s) { return s.m != null; }).map(function (s) { return s.m; });
+    exStop(); exPhase('done');
+    if (v.length < 30) { $('exMsg').textContent = 'Not enough singing heard. Try again and slide a bit louder.'; return; }
+    var sm = v.map(function (x, i) { return median(v.slice(Math.max(0, i - 3), i + 4)); });
+    var srt = sm.slice().sort(function (a, b) { return a - b; });
+    var lo = Math.round(srt[Math.floor(srt.length * 0.02)]), hi = Math.round(srt[Math.floor(srt.length * 0.98)]);
+    // breaks: a sudden jump of more than 2.5 semitones that lasts (smoothed pitch), inside a
+    // continuous stretch of singing; the first and last ~0.15 s of each stretch are ignored
+    // (that is where the voice starts and stops, not where it breaks)
+    var breaks = [], run = [];
+    var scanRun = function () {
+      if (run.length > 30) {
+        var sr7 = run.map(function (x, i) { return median(run.slice(Math.max(0, i - 3), i + 4)); });
+        for (var i = 12; i < sr7.length - 12; i++) if (Math.abs(sr7[i] - sr7[i - 3]) > 2.5) { breaks.push(Math.round(Math.min(sr7[i], sr7[i - 3]))); i += 15; }
+      }
+      run = [];
+    };
+    pts.forEach(function (s) { if (s.m != null) run.push(s.m); else scanRun(); }); scanRun();
+    var best = exBest('siren'), newTop = !best || hi > best.hi, newLow = !best || lo < best.lo;
+    var nb = { lo: best ? Math.min(best.lo, lo) : lo, hi: best ? Math.max(best.hi, hi) : hi };
+    store.set('pitchlab.ex.siren', nb);
+    $('exBig').textContent = noteName(lo) + '–' + noteName(hi);
+    $('exMsg').textContent = 'You slid from ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + ').';
+    var tips = [];
+    tips.push(breaks.length === 0 ? 'Smooth all the way, no breaks.' : breaks.length === 1 ? 'One break, around ' + noteName(breaks[0]) + '. That is usually where your voice switches register; sliding there slowly and lightly smooths it out.' : breaks.length + ' breaks, around ' + breaks.filter(function (b, i) { return breaks.findIndex(function (c) { return Math.abs(c - b) <= 1; }) === i; }).map(noteName).join(' and ') + '. That is usually where your voice switches register; slide through it slowly and lightly to smooth it out.');
+    if (saved.use) {
+      if (hi > saved.use.hi) tips.push('Your top went ' + (hi - saved.use.hi) + ' semitone' + (hi - saved.use.hi === 1 ? '' : 's') + ' above your measured range. Nice stretch.');
+      if (lo < saved.use.lo) tips.push('Your bottom went below your measured range.');
+    }
+    tips.push('Goal for next time: reach ' + noteName(nb.hi + 1) + ' at the top. Small, gentle steps grow a range safely; stop if anything hurts.');
+    exResult('<div class="final"><div><div class="big" style="font-size:44px">' + shortSpan(lo, hi) + '</div><div class="muted" style="font-size:13px">' + (newTop || newLow ? 'New best ' + (newTop && newLow ? 'top and bottom' : newTop ? 'top' : 'bottom') + '!' : 'Best: ' + noteName(nb.lo) + '–' + noteName(nb.hi)) + '</div></div><div><h3>' + noteName(lo) + ' to ' + noteName(hi) + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
+  }
+
+  function renderEx(now) {
+    var w = liveWindow(now, ex.kind === 'siren' ? 14 : 8);
+    if (ex.target != null && ex.kind !== 'siren') { view.c += (ex.target - view.c) * 0.15; w.lo = view.c - 8; w.hi = view.c + 8; }
+    drawTrail($('cEx'), eng.trail, Object.assign(w, ex.target != null && ex.kind !== 'siren' ? { target: ex.target, band: ex.kind === 'long' ? 1 : 0.5 } : {}));
+    var p = ex.phase === 'idle' || ex.phase === 'done' ? 0 : Math.min(1, (now - ex.ps) / ex.plen);
+    if (ex.kind === 'long' && ex.phase === 'sing' && ex.ln && ex.ln.started) { var best = exBest('long'); p = Math.min(1, (ex.ln.lastOn - ex.ln.t0) / 1000 / (best ? best.sec : 20)); }
+    $('exTimer').style.width = (p * 100) + '%';
+    $('exTimer').style.background = ex.phase === 'sing' ? C.coral : C.sky;
+  }
+  exShow();
 
   // ---------- offline analysis (file + demo) ----------
   var fileTrace = null, fileName = '';
