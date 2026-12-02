@@ -1415,14 +1415,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     // side tabs for Platinum and up
     if (k >= 4) o += '<path d="M4 18 H14 V60 L9 66 L4 60 Z M96 18 H86 V60 L91 66 L96 60 Z" fill="' + B.c2 + '" stroke="' + t + '" stroke-width="2" stroke-linejoin="round"/>';
     o += '<path d="' + d + '" fill="' + cl + '"/>'
-      // folds in the cloth
-      + '<g clip-path="url(#' + id + 'c)"><rect x="28" y="0" width="7" height="152" fill="#000" opacity=".12"/><rect x="64" y="0" width="9" height="152" fill="#000" opacity=".12"/><rect x="40" y="0" width="5" height="152" fill="#fff" opacity=".07"/>'
+      + '<g clip-path="url(#' + id + 'c)">'
       + (k >= 1 ? '<path d="' + d + '" fill="none" stroke="' + t + '" stroke-width="' + (k >= 3 ? 5 : 3) + '" opacity=".95"/>' : '') + '</g>'
       + '<path d="' + d + '" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>';
-    // stitched pattern under the badge
-    var zz = 'M24 108'; for (var x = 24; x < 76; x += 6) zz += ' L' + (x + 3) + ' ' + (x % 12 === 0 ? 104 : 112) + ' L' + (x + 6) + ' 108';
-    o += '<path d="' + zz + '" fill="none" stroke="' + t + '" stroke-width="2.2" stroke-linejoin="round" opacity=".8"/>';
-    if (k >= 3) o += '<path d="M24 100 H76" stroke="' + t + '" stroke-width="1.5" opacity=".6"/><path d="M24 116 H76" stroke="' + t + '" stroke-width="1.5" opacity=".6"/>';
     // gem at the tip for Platinum and up
     if (k >= 4) { var ty = k === 4 ? 128 : k === 5 ? 130 : 132; o += '<path d="M50 ' + (ty - 7) + ' L56 ' + ty + ' L50 ' + (ty + 7) + ' L44 ' + ty + ' Z" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><path d="M50 ' + (ty - 7) + ' L56 ' + ty + ' L50 ' + ty + ' Z" fill="#fff" opacity=".6"/>'; }
     // hanging rod with end knobs
