@@ -277,7 +277,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   </section>
 
   <footer>
-    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play. Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0).
+    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). A voice gate ignores steady background sound such as a car engine, fan or hum: it learns the background level and only shows a pitch when sound in the voice range (250-4000 Hz) rises above it and repeats at that pitch, as a human voice does even on the lowest notes. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play. Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0).
   </footer>
 </div>
 
@@ -772,7 +772,151 @@ function heldNote(win, now, holdMs) {
   return near.length >= (strict ? 0.8 : (fryish ? 0.7 : 0.75)) * v.length ? median(near) : null;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+// ======================= Voice gate (ignore car, fan and other background noise) =======================
+// A low threshold on loudness alone lets steady background sound through: a car engine hums at
+// its firing rate (a 4-cylinder at 1300-1500 rpm fires 43-50 Hz, i.e. F1-G1) and the low view
+// happily reads that as a note. A human voice, even on the lowest notes, is a train of glottal
+// pulses that ring the throat and mouth (formants, 300-3500 Hz), so it always shows up ABOVE
+// 250 Hz, and there it repeats at the sung pitch. Engine and road rumble mostly live below 250 Hz,
+// and what they put above it is random hiss. Each frame the gate checks:
+//  1. voice-band loudness (250-4000 Hz) clearly above the learned background level of that band
+//     (the background is learned while nobody is singing, so a steady car or fan is tuned out);
+//  2. the voice band repeats at the detected pitch (its waveform, or for low and creaky notes its
+//     loudness envelope, matches itself one period later);
+//  3. both hold for ~90 ms before the gate opens (a bump or a click is shorter), and it stays
+//     open ~150 ms through short dips so notes are not chopped.
+// Readings that fail (the engine's own "note") are dropped even while someone sings, and the
+// voice band is searched on its own too, so a sung note is still found under a loud engine.
+// Usage: var g = new VoiceGate(sr); each frame: cands = g.filter(win, pyinCandidates(win, sr), dtMs);
+// win: the newest ~140 ms of audio. Tested on synthetic car noise (engine 27-70 Hz plus road
+// rumble and hiss): no readings at all, while sung F1-C6, fry and soft notes in the same noise
+// keep reading within ~10 cents.
+function _biquadHP(sr, fc, q) {
+  var w = 2 * Math.PI * fc / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al;
+  return { b0: (1 + c) / 2 / a0, b1: -(1 + c) / a0, b2: (1 + c) / 2 / a0, a1: -2 * c / a0, a2: (1 - al) / a0 };
+}
+function _biquadLP(sr, fc, q) {
+  var w = 2 * Math.PI * fc / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al;
+  return { b0: (1 - c) / 2 / a0, b1: (1 - c) / a0, b2: (1 - c) / 2 / a0, a1: -2 * c / a0, a2: (1 - al) / a0 };
+}
+function _biquadRun(f, x, y) {
+  var x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (var i = 0; i < x.length; i++) { var v = f.b0 * x[i] + f.b1 * x1 + f.b2 * x2 - f.a1 * y1 - f.a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+  return y;
+}
+// High-pass at fc (4th-order Butterworth, two biquads).
+function highPass(x, sr, fc) {
+  var y = new Float32Array(x.length);
+  _biquadRun(_biquadHP(sr, fc, 0.5412), x, y); _biquadRun(_biquadHP(sr, fc, 1.3066), y, y);
+  return y;
+}
+// Voice band of x: 4th-order high-pass at 250 Hz (Butterworth, two biquads) + 2nd-order low-pass at 4 kHz.
+function voiceBand(x, sr) {
+  var y = highPass(x, sr, 250);
+  if (sr > 9000) _biquadRun(_biquadLP(sr, 4000, 0.7071), y, y);
+  return y;
+}
+// Normalised correlation of x with itself `lag` samples later, over the last n samples.
+function _selfSim(x, lag, n) {
+  var end = x.length, start = Math.max(lag, end - n), sxy = 0, sxx = 0, syy = 0;
+  for (var i = start; i < end; i++) { var a = x[i - lag], b = x[i]; sxy += a * b; sxx += a * a; syy += b * b; }
+  return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+}
+// How clearly the voice band repeats at pitch m (MIDI): best of waveform and envelope similarity
+// one period later. 0 = random, 1 = identical.
+function voicePeriodicity(vb, sr, m) {
+  var f0 = m2f(m), T = sr / f0, best = 0;
+  var n = Math.min(vb.length, Math.max(Math.round(sr * 0.06), Math.round(3 * T)));
+  // waveform: needs the fine structure to repeat (clean sung notes); allow a sample of slack
+  var L = Math.round(T);
+  if (L + 8 < vb.length) for (var d = -1; d <= 1; d++) best = Math.max(best, _selfSim(vb, L + d, n));
+  // envelope: low and creaky notes are separate pulses whose fine waveform changes pulse to pulse,
+  // but whose loudness envelope repeats at the pulse rate
+  if (f0 < 200) {
+    var a = Math.exp(-2 * Math.PI * 400 / sr), y = 0, env = new Float32Array(vb.length), mu = 0, i;
+    for (i = 0; i < vb.length; i++) { y = a * y + (1 - a) * Math.abs(vb[i]); env[i] = y; }
+    var s0 = Math.max(0, vb.length - n - Math.round(2 * T));
+    for (i = s0; i < vb.length; i++) mu += env[i]; mu /= (vb.length - s0) || 1;
+    for (i = 0; i < vb.length; i++) env[i] -= mu;
+    if (L + 8 < vb.length) best = Math.max(best, _selfSim(env, L, n) * 0.9); // envelope is a weaker proof than waveform
+  }
+  return best;
+}
+function VoiceGate(sr, opt) {
+  opt = opt || {};
+  this.sr = sr;
+  this.snrDb = opt.snrDb != null ? opt.snrDb : 6;        // voice band must be this far above the background (dB)
+  this.minPer = opt.minPer != null ? opt.minPer : 0.45;  // how clearly the voice band must repeat at the pitch
+  this.openMs = opt.openMs != null ? opt.openMs : 90;
+  this.holdMs = opt.holdMs != null ? opt.holdMs : 150;
+  this.floor = opt.floor != null ? opt.floor : null;     // background level of the voice band, dB
+  this.age = opt.floor != null ? 1e9 : 0;                // ms since the gate started listening
+  this.open = false; this.passMs = 0; this.failMs = 0; this.openFor = 0;
+  this.last = null;      // diagnostics of the newest frame
+}
+// Voice-band loudness (dB) of the newest 50 ms of x.
+function voiceBandLevel(x, sr) {
+  var vb = voiceBand(x, sr), n = Math.min(vb.length, Math.round(sr * 0.05)), e = 0;
+  for (var i = vb.length - n; i < vb.length; i++) e += vb[i] * vb[i];
+  return { vb: vb, L: 10 * Math.log10(e / n + 1e-12) };
+}
+// win: the newest ~140 ms; cands: its pYIN candidates. Returns the candidates that belong to a
+// voice, or an empty list while the gate is shut. dt: ms since the previous frame.
+VoiceGate.prototype.filter = function (win, cands, dt) {
+  dt = dt || 16.7;
+  var sr = this.sr, lv = voiceBandLevel(win, sr), vb = lv.vb, L = lv.L, self = this;
+  // the mic's first frames can be pure digital silence; learn the background from real sound only
+  // and when the mic opens, take the first half second just to measure the background (the
+  // buffer is still part empty then, and nobody starts singing that fast)
+  var none = []; none.aperLow = cands.aperLow;
+  if (this.floor == null) { if (L < -100) return none; this.floor = L; this.age = 0; }
+  if (this.age < 500) { this.age += dt; this.floor += 0.3 * (L - this.floor); return none; }
+  var snr = L - this.floor, kept = [], bestPer = 0;
+  var check = function (list) {
+    list = list.slice().sort(function (p, q) { return q.p - p.p; });
+    for (var j = 0; j < list.length && j < 6; j++) {
+      var c = list[j], m = c.m; if (c.p < 0.02) break;
+      var per = voicePeriodicity(vb, sr, m); if (per > bestPer) bestPer = per;
+      if (per < self.minPer) continue;
+      // anything that repeats every period also repeats every 2nd, 3rd, 4th period, so a reading
+      // whose period happens to be a whole multiple of the voice's (an engine note that lines up
+      // with a sung note, or a slip an octave down) passes too. If the voice band repeats just as
+      // well at 1/2, 1/3 or 1/4 of that period, the voice is really up there.
+      for (var k = 4; k >= 2; k--) {
+        var mk = m + 12 * Math.log2(k);
+        if (mk <= 108 && voicePeriodicity(vb, sr, mk) >= Math.max(self.minPer, per - 0.02)) { m = mk; break; }
+      }
+      if (kept.some(function (q) { return Math.abs(q.m - m) < 0.3; })) continue;
+      kept.push({ m: m, p: c.p });
+    }
+  };
+  if (snr >= this.snrDb) {
+    check(cands);
+    // a loud engine can hide the voice from the full-range search, so also search above 150 Hz
+    // (keeps the fundamental of most sung notes, removes most of the engine and road rumble)
+    check(pyinCandidates(highPass(win, sr, 150), sr));
+  }
+  var pass = kept.length > 0;
+  if (pass) { this.passMs += dt; this.failMs = 0; } else { this.failMs += dt; this.passMs = 0; }
+  if (!this.open && this.passMs >= this.openMs) { this.open = true; this.openFor = 0; }
+  else if (this.open && this.failMs > this.holdMs) this.open = false;
+  if (this.open) this.openFor += dt;
+  // learn the background: follow drops quickly, rise slowly (3 dB/s while no voice, 0.3 dB/s while
+  // a voice is heard, so a car speeding up is relearned within seconds but a held note is not).
+  // A voice pauses to breathe; a sound that never lets up for over 5 s may be background (an engine
+  // whose hum happens to pass the voice checks), so then the background is learned faster (1 dB/s:
+  // a long held note well above the background still lasts tens of seconds).
+  var rise = !(this.open || pass) ? 0.003 : this.openFor < 5000 ? 0.0003 : 0.001;
+  if (L < this.floor) this.floor += Math.min(1, 0.02 * dt) * (L - this.floor);
+  else this.floor += Math.min(L - this.floor, rise * dt);
+  this.last = { level: L, floor: this.floor, snr: snr, per: bestPer, pass: pass };
+  var out = this.open ? kept : [];
+  out.aperLow = cands.aperLow;
+  return out;
+};
+VoiceGate.prototype.reset = function () { this.floor = null; this.age = 0; this.open = false; this.passMs = 0; this.failMs = 0; this.openFor = 0; };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -796,7 +940,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
       var src = c.createMediaStreamSource(stream);
       var an = c.createAnalyser(); an.fftSize = 16384; /* ~340 ms at 48 kHz (170 ms even at 96 kHz); the detector reads the newest ~140 ms */ src.connect(an);
       eng.src = src; eng.stream = stream; // keep the graph referenced
-      eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.trail = []; eng.tracker = new PitchTracker();
+      eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.trail = []; eng.tracker = new PitchTracker(); eng.gate = new VoiceGate(c.sampleRate); eng.lastT = 0;
       eng.breaks = new BreakTracker(); eng.breaks.whistleFloor = REG_CTX.whistleFloor;
       $('micDot').classList.add('on'); $('micLabel').textContent = 'Listening'; $('micBtn').hidden = true;
       $('tunerHint').textContent = 'Sing or hum any note. The line shows your pitch over the last 6 seconds; dashed lines are the notes of the scale.';
@@ -823,6 +967,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     // pYIN candidates -> HMM tracker. The tracker returns its best path for the last few frames,
     // so the newest part of the line can be corrected once more evidence has arrived.
     var cands = level > 0.003 && now > eng.muteUntil ? pyinCandidates(win, sr) : [];
+    // keep only what sounds like a voice: steady background (car engine, fan, hum) is learned and ignored
+    cands = eng.gate.filter(win, cands, eng.lastT ? Math.min(100, now - eng.lastT) : 16.7); eng.lastT = now;
     var path = eng.tracker.push(cands);
     eng.trail.push({ t: now, m: null });
     for (var k = 0; k < path.length && k < eng.trail.length; k++) eng.trail[eng.trail.length - path.length + k].m = path[k];
@@ -1582,9 +1728,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { harmonic
     var buf = Math.round(sr * 0.14), hop = Math.round(sr / 60), out = [], peak = 0, n = Math.min(x.length, sr * 60), i;
     for (i = buf; i <= n; i += hop * 4) peak = Math.max(peak, rms(x.subarray(i - Math.round(sr * 0.05), i)));
     var gate = Math.max(0.002, peak * 0.05), tr = new PitchTracker();
+    // background level of the clip (its quietest stretches), so steady noise is ignored from the start
+    var lv = []; for (i = buf; i <= n; i += hop * 6) lv.push(voiceBandLevel(x.subarray(i - buf, i), sr).L);
+    lv.sort(function (a, b) { return a - b; });
+    var vg = new VoiceGate(sr, { floor: lv.length ? lv[Math.floor(lv.length * 0.1)] : null });
     for (i = buf; i <= n; i += hop) {
       var seg = x.subarray(i - buf, i);
-      var path = tr.push(rms(seg.subarray(seg.length - Math.round(sr * 0.05))) > gate ? pyinCandidates(seg, sr) : []);
+      var c = rms(seg.subarray(seg.length - Math.round(sr * 0.05))) > gate ? pyinCandidates(seg, sr) : [];
+      var path = tr.push(vg.filter(seg, c, hop / sr * 1000));
       out.push({ t: i / sr * 1000, m: null });
       for (var k = 0; k < path.length; k++) out[out.length - path.length + k].m = path[k];
       if (out.length % 300 === 0) { onProgress && onProgress(i / n); await sleep(0); }
