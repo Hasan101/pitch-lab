@@ -136,7 +136,10 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .ico svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .tt h3{font-size:17px;font-weight:700;line-height:1.1}
 .tt p{margin:2px 0 0;font:500 13px/1.3 var(--body);color:rgba(11,19,34,.78)}
-.tt .n{font:500 12px var(--mono);color:rgba(11,19,34,.65)}
+.tt .pb{display:flex;flex-direction:column;align-items:flex-end;line-height:1;min-width:44px;text-align:right}
+.tt .pb small{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.12em;color:rgba(11,19,34,.6)}
+.tt .pb b{font:700 24px var(--display);color:#0b1322;margin-top:3px;white-space:nowrap}
+.tt .pb b i{font-style:normal;font-size:12px;font-weight:600;margin-left:2px}
 .tt:nth-child(1){background:var(--s1)} .tt:nth-child(2){background:var(--s2)} .tt:nth-child(3){background:var(--s3)} .tt:nth-child(4){background:var(--s4)} .tt:nth-child(5){background:var(--s5)}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .tw{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:170px;min-width:0}
@@ -182,11 +185,11 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   <section class="home" id="v-home">
     <h2 class="eyebrow">Tests</h2>
     <div class="tlist">
-      <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="n">01</span></button>
-      <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><div><h3>Range finder</h3><p>Lowest note, highest note, voice type.</p></div><span class="n">02</span></button>
-      <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="n">03</span></button>
-      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><div><h3>Scale match</h3><p>Sing five notes up and down.</p></div><span class="n">04</span></button>
-      <button class="tile tt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high.</p></div><span class="n">05</span></button>
+      <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pb"><small>Best</small><b>–</b></span></button>
+      <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><div><h3>Range finder</h3><p>Lowest note, highest note, voice type.</p></div><span class="pb"><small>Best</small><b>–</b></span></button>
+      <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pb"><small>Best</small><b>–</b></span></button>
+      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><div><h3>Scale match</h3><p>Sing five notes up and down.</p></div><span class="pb"><small>Best</small><b>–</b></span></button>
+      <button class="tile tt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high.</p></div><span class="pb"><small>Best</small><b>–</b></span></button>
     </div>
     <div class="tools">
       <button class="tile tw" data-go="live-pitch"><h3>Live pitch</h3><p>The note you're singing, live.</p>
@@ -266,6 +269,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     </div>
     <div id="rResult" hidden style="display:flex;flex-direction:column;gap:12px">
       <div class="row between"><h3>Your range</h3><button class="btn ghost" id="rReset">Clear results</button></div>
+      <div class="final" id="rOct" style="grid-template-columns:1fr"></div>
       <div class="row" id="rPlay">
         <button class="btn sky" id="rPlayBoth">▶ Hear my range</button>
         <button class="chip" id="rPlayLo">▶ Lowest</button>
@@ -951,7 +955,50 @@ VoiceGate.prototype.filter = function (win, cands, dt) {
 };
 VoiceGate.prototype.reset = function () { this.floor = null; this.age = 0; this.open = false; this.passMs = 0; this.failMs = 0; this.openFor = 0; };
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+// ---- Scores out of 100 for the exercises ----
+// Long tone: how long (full marks for duration at 25 s) and how steady (pitch spread in cents
+// around the held note: under 8 cents is perfect, 45 or more counts as unsteady).
+function scoreLongTone(sec, wobble) {
+  var dur = Math.pow(clamp01(sec / 25), 0.7), steady = clamp01((45 - wobble) / 37);
+  return { score: Math.round(100 * dur * (0.5 + 0.5 * steady)), duration: Math.round(100 * dur), steadiness: Math.round(100 * steady) };
+}
+// Siren: how smoothly the voice glides. pts: [{t, m}] from the start of the siren.
+//  - roughness: how far each reading sits from a smoothed line (shaky, stepped gliding), in cents
+//  - gaps: how much of the glide (first to last voiced reading) had no voice
+//  - breaks: sudden jumps of more than 2.5 semitones inside a continuous stretch (register flips)
+//  - a glide must cover about an octave for full marks, so holding one note does not score 100
+function scoreSiren(pts) {
+  var v = pts.filter(function (s) { return s.m != null; }).map(function (s) { return s.m; });
+  if (v.length < 30) return null;
+  var sm = v.map(function (x, i) { return median(v.slice(Math.max(0, i - 3), i + 4)); });
+  var srt = sm.slice().sort(function (a, b) { return a - b; });
+  var lo = Math.round(srt[Math.floor(srt.length * 0.02)]), hi = Math.round(srt[Math.floor(srt.length * 0.98)]);
+  // breaks: the first and last ~0.15 s of each stretch are ignored (where the voice starts and stops)
+  var breaks = [], run = [], dev = [];
+  var scanRun = function () {
+    if (run.length > 30) {
+      var sr7 = run.map(function (x, i) { return median(run.slice(Math.max(0, i - 3), i + 4)); });
+      for (var i = 12; i < sr7.length - 12; i++) if (Math.abs(sr7[i] - sr7[i - 3]) > 2.5) { breaks.push(Math.round(Math.min(sr7[i], sr7[i - 3]))); i += 15; }
+      // roughness: distance from a wider smoothed line (15 readings, about a quarter second)
+      for (var j = 7; j < run.length - 7; j++) {
+        var lw = run.slice(j - 7, j + 8), mid = mean(lw);
+        if (Math.abs(run[j] - mid) < 2) dev.push(Math.abs(run[j] - mid) * 100);
+      }
+    }
+    run = [];
+  };
+  pts.forEach(function (s) { if (s.m != null) run.push(s.m); else scanRun(); }); scanRun();
+  var first = -1, last = -1;
+  pts.forEach(function (s, i) { if (s.m != null) { if (first < 0) first = i; last = i; } });
+  var span = pts.slice(first, last + 1), voiced = span.filter(function (s) { return s.m != null; }).length / span.length;
+  var rough = dev.length ? mean(dev) : 30;
+  var smooth = clamp01(1 - (rough - 4) / 26), cont = clamp01((voiced - 0.6) / 0.35);
+  var breakPen = Math.min(0.6, 0.15 * breaks.length), reach = Math.min(1, 0.25 + 0.75 * (hi - lo) / 12);
+  var score = 100 * (0.6 * smooth + 0.4 * cont) * (1 - breakPen) * reach;
+  return { score: Math.round(score), lo: lo, hi: hi, breaks: breaks, roughness: Math.round(rough), voiced: voiced, smoothness: Math.round(100 * smooth), continuity: Math.round(100 * cont) };
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -1168,6 +1215,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
   var ROUTES = { 'live-pitch': ['tuner'], 'pitch-match': ['game'], 'range-finder': ['range'], 'long-tone': ['ex', 'long'],
     'scale-match': ['ex', 'scale'], 'siren': ['ex', 'siren'], 'analyze-clip': ['file'] };
   var tab = 'home';
+  // ---------- personal bests (shown on the home page cards) ----------
+  // pitch, long, scale, siren: score out of 100. range: widest range in semitones (shown as octaves).
+  var PB_KEYS = { 'pitch-match': 'pitch', 'range-finder': 'range', 'long-tone': 'long', 'scale-match': 'scale', 'siren': 'siren' };
+  function pbAll() {
+    var pb = store.get('pitchlab.pb') || {};
+    // carry over bests saved before scores existed
+    var old = store.get('pitchlab.best'); if (typeof old === 'number' && !(pb.pitch >= old)) pb.pitch = old;
+    var r = store.get('pitchlab.range'); if (r && r.hi != null && !(pb.range >= r.hi - r.lo)) pb.range = r.hi - r.lo;
+    return pb;
+  }
+  function pbGet(k) { var v = pbAll()[k]; return typeof v === 'number' ? v : null; }
+  // saves v if it beats the old best; returns the previous best (null if none) and whether it is new
+  function pbSet(k, v) {
+    var pb = pbAll(), prev = typeof pb[k] === 'number' ? pb[k] : null, isNew = prev == null || v > prev;
+    if (isNew) { pb[k] = v; store.set('pitchlab.pb', pb); }
+    return { prev: prev, isNew: isNew };
+  }
+  function octaves(st) { return (st / 12).toFixed(1); }
+  function drawHomeBests() {
+    document.querySelectorAll('.tt[data-go]').forEach(function (b) {
+      var k = PB_KEYS[b.dataset.go], v = pbGet(k), el = b.querySelector('.pb b');
+      if (v == null) { el.textContent = '–'; return; }
+      el.innerHTML = k === 'range' ? octaves(v) + '<i>oct</i>' : String(v);
+      b.setAttribute('aria-label', b.querySelector('h3').textContent + ', personal best ' + (k === 'range' ? octaves(v) + ' octaves' : v + ' out of 100'));
+    });
+  }
+  function bestLine(r, unit) { return r.isNew ? 'New personal best!' : 'Personal best: ' + r.prev + (unit || ''); }
+
   function showView(route) {
     var r = ROUTES[route] || ['home'];
     tab = r[0];
@@ -1177,6 +1252,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
     if (tab === 'ex') exShow();
     if (tab === 'file') drawFile(); else if (!eng.on) renderIdle();
     if (tab === 'range') showResults();
+    if (tab === 'home') drawHomeBests();
   }
   function routeFromHash() { return location.hash.replace(/^#/, ''); }
   document.querySelectorAll('[data-go]').forEach(function (b) {
@@ -1309,9 +1385,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
       tips.push(wob < 12 ? 'Your held notes were very steady.' : wob < 25 ? 'Your held notes were fairly steady with a little drift.' : 'Your notes wavered quite a bit. Long, quiet "hmm" holds build steadiness.');
       if (heard.some(function (r) { return r.octave; })) tips.push('Some notes were sung an octave away from the reference. That still counts; it just means the reference sits outside your natural octave.');
     } else tips.push('No singing was detected. Check that the mic level bar moves when you sing.');
-    $('gFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '</div><div class="stars">' + '★★★★★'.slice(0, stars) + '<span class="off">' + '★★★★★'.slice(stars) + '</span></div></div><div><h3>' + (total >= 90 ? 'Perfect pitch territory' : total >= 75 ? 'Great ear' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>';
+    var pbr = pbSet('pitch', total);
+    $('gFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div><div class="stars">' + '★★★★★'.slice(0, stars) + '<span class="off">' + '★★★★★'.slice(stars) + '</span></div></div><div><h3>' + (total >= 90 ? 'Perfect pitch territory' : total >= 75 ? 'Great ear' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>';
     $('gFinal').hidden = false;
-    var best = store.get('pitchlab.best') || 0; if (total > best) store.set('pitchlab.best', total);
   }
   $('gStart').onclick = function () {
     if (game.running) { game.token++; game.running = false; game.target = null; setPhase('idle', 1); $('gStart').textContent = 'Start'; $('gReplay').disabled = true; $('gMsg').textContent = 'Stopped.'; return; }
@@ -1464,7 +1540,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
     var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
     saved.abs = null; store.set('pitchlab.abs', null);
     saved.use = { lo: lo, hi: hi, tlo: tLo, thi: tHi, est: est };
-    store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi;    rebuildPresets(true);
+    store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi; pbSet('range', hi - lo);    rebuildPresets(true);
     rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
     $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). ' + rangeBand(hi - lo).text + ' Pitch match can now use your comfortable zone.';
     showResults();
@@ -1485,6 +1561,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
       [USE_COL, 'Your range', noteName(U.lo) + ' → ' + noteName(U.hi), spanText(U.lo, U.hi)],
       [C.good, 'Comfortable zone', noteName(U.tlo) + ' → ' + noteName(U.thi), spanText(U.tlo, U.thi)]
     ];
+    var rb = pbGet('range');
+    $('rOct').innerHTML = '<div class="big">' + octaves(U.hi - U.lo) + '<span style="font-size:24px"> octaves</span></div><div class="muted" style="font-size:13px">' + noteName(U.lo) + ' to ' + noteName(U.hi) + (rb != null && rb > U.hi - U.lo ? ' · Personal best: ' + octaves(rb) + ' octaves' : rb != null ? ' · Your personal best' : '') + '</div>';
     $('rLegend').innerHTML = lg.map(function (r) { return '<div class="lg"><i style="background:' + r[0] + '"></i><div><span>' + r[1] + '</span><b>' + r[2] + '</b><span>' + r[3] + '</span></div></div>'; }).join('');
     $('rCap').textContent = 'Blue keys: your range. Green underline: comfortable zone. Grey line: typical ' + vt.name + ' range (' + noteName(vt.lo) + '–' + noteName(vt.hi) + ').';
     // the explanations live here, under the two range boxes
@@ -1581,9 +1659,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
   // Long note (breath control), Scale match (pitch accuracy), Siren (range). They use the comfortable
   // zone from the range test when there is one, otherwise a middle default (C3-C4).
   var EX = {
-    long: { name: 'Long tone', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score is how long you held it and how steady it stayed.' },
-    scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes going up (do re mi fa sol) inside your comfortable zone. Then sing them back one at a time as each note lights up. Each note is a hit or a miss.' },
-    siren: { name: 'Siren', desc: 'Range. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". The app shows how far you went and sets a goal just past it for next time.' }
+    long: { name: 'Long tone', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score out of 100 is how long you held it (25 seconds gets full marks) and how steady it stayed.' },
+    scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes going up (do re mi fa sol) inside your comfortable zone. Then sing them back one at a time as each note lights up. Each note gets a score out of 100 and your result is the average, like Pitch match.' },
+    siren: { name: 'Siren', desc: 'Smooth gliding. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". Your score out of 100 is how smooth the glide was: no wobbles, no gaps, no sudden jumps. Cover at least an octave for full marks.' }
   };
   var ex = { kind: 'long', running: false, token: 0, phase: 'idle', ps: 0, plen: 1, target: null, ln: null, sir: null };
   function exZone() { var u = saved.use; return u ? { lo: u.tlo, hi: Math.max(u.thi, u.tlo + 4), mine: true } : { lo: 48, hi: 60, mine: false }; }
@@ -1602,17 +1680,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
     });
     $('exDesc').textContent = EX[ex.kind].desc;
     if (!ex.running) {
-      var best = exBest(ex.kind);
+      var best = pbGet(ex.kind);
       $('exBig').textContent = '–'; $('exStart').textContent = 'Start';
-      $('exMsg').textContent = best ? 'Your best: ' + exBestText(ex.kind, best) + '. Press start to try to beat it.' : 'Press start.';
+      $('exMsg').textContent = best != null ? 'Your personal best: ' + best + ' out of 100. Press start to try to beat it.' : 'Press start.';
       $('exResult').hidden = true; $('exCards').hidden = ex.kind !== 'scale'; exPhase('idle');
       if (ex.kind === 'scale') exScaleCards(exScaleNotes(), [], -1);
     }
-  }
-  function exBestText(k, b) {
-    if (k === 'long') return b.sec.toFixed(1) + ' s';
-    if (k === 'scale') return b.hits + ' of 5 hits';
-    return noteName(b.lo) + ' to ' + noteName(b.hi);
   }
   function exStop(msg) {
     ex.token++; ex.running = false; ex.target = null; exPhase('idle'); $('exStart').textContent = 'Start';
@@ -1662,13 +1735,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
   function exLongFinish() {
     var L = ex.ln, sec = Math.max(0, (L.lastOn - L.t0) / 1000), wob = L.cents.length > 10 ? stdev(L.cents) : 0;
     var steady = wob < 10 ? 'rock solid' : wob < 20 ? 'steady' : wob < 35 ? 'a little wavery' : 'shaky';
-    var best = exBest('long'), isBest = !best || sec > best.sec;
-    if (isBest && sec > 0.5) store.set('pitchlab.ex.long', { sec: sec, note: Math.round(L.lock) });
-    exStop(); exPhase('done');
-    $('exMsg').textContent = 'You held ' + noteName(L.lock) + ' for ' + sec.toFixed(1) + ' seconds.';
+    var best = exBest('long');
+    if ((!best || sec > best.sec) && sec > 0.5) store.set('pitchlab.ex.long', { sec: sec, note: Math.round(L.lock) }); // longest hold, for the progress bar
+    var sc = scoreLongTone(sec, wob), pbr = pbSet('long', sc.score);
+    exStop(); exPhase('done'); $('exBig').textContent = sc.score;
+    $('exMsg').textContent = 'You held ' + noteName(L.lock) + ' for ' + sec.toFixed(1) + ' seconds. Score: ' + sc.score + ' out of 100.';
     var tip = sec < 10 ? 'Most adults manage 10–20 seconds at first. Breathe low into your belly, not your shoulders, and let the air out slowly.' : sec < 20 ? 'A good, solid breath. Practising this daily usually adds a few seconds every week.' : 'Excellent breath control. Over 20 seconds is a strong result.';
     var tip2 = wob >= 20 ? ' Your pitch moved a bit while holding; try a softer, relaxed sound and keep the volume even.' : '';
-    exResult('<div class="final"><div><div class="big">' + sec.toFixed(1) + '<span style="font-size:24px"> s</span></div><div class="muted" style="font-size:13px">' + (isBest ? 'New best!' : 'Best: ' + best.sec.toFixed(1) + ' s') + '</div></div><div><h3>Steadiness: ' + steady + '</h3><ul class="tips"><li>Your pitch stayed within about ±' + Math.round(wob) + ' cents (100 cents = one semitone).</li><li>' + tip + tip2 + '</li></ul></div></div>');
+    exResult('<div class="final"><div><div class="big">' + sc.score + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div></div><div><h3>' + sec.toFixed(1) + ' seconds, ' + steady + '</h3><ul class="tips"><li>Length: ' + sc.duration + '/100. Steadiness: ' + sc.steadiness + '/100.</li><li>Your pitch stayed within about ±' + Math.round(wob) + ' cents (100 cents = one semitone).</li><li>' + tip + tip2 + '</li></ul></div></div>');
   }
 
   // --- Scale match: do re mi fa sol inside the comfortable zone ---
@@ -1677,7 +1751,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
     $('exCards').hidden = false;
     $('exCards').innerHTML = notes.map(function (n, i) {
       var r = res[i], cls = 'nc', s = '·', l = '&nbsp;';
-      if (r) { cls += r.hit ? ' g' : ' b'; s = r.hit ? '✓' : '✗'; l = r.none ? 'not heard' : (Math.abs(r.bias) < 15 ? 'spot on' : Math.round(Math.abs(r.bias)) + '¢ ' + (r.bias > 0 ? 'sharp' : 'flat')); }
+      if (r) { cls += r.score >= 75 ? ' g' : r.score >= 50 ? ' w' : ' b'; s = r.score; l = r.none ? 'not heard' : (Math.abs(r.bias) < 15 ? 'spot on' : Math.round(Math.abs(r.bias)) + '¢ ' + (r.bias > 0 ? 'sharp' : 'flat')); }
       if (i === now) cls += ' now';
       return '<div class="' + cls + '"><div class="n">' + noteName(n) + '</div><div class="s">' + s + '</div><div class="l">' + l + '</div></div>';
     }).join('');
@@ -1698,19 +1772,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
       var samples = await capture(1800);
       if (tok !== ex.token) return;
       var r = scoreNote(samples, notes[i]);
-      r.hit = !r.none && r.absErr <= 50 && r.voicedFrac >= 0.4;
       res.push(r); exScaleCards(notes, res, -1);
       await sleep(250);
     }
-    var hits = res.filter(function (r) { return r.hit; }).length, best = exBest('scale'), isBest = !best || hits > best.hits;
-    if (isBest) store.set('pitchlab.ex.scale', { hits: hits });
-    exStop(); exPhase('done'); ex.target = null;
-    $('exMsg').textContent = hits + ' of 5 notes hit.';
+    var total = Math.round(mean(res.map(function (r) { return r.score; }))), pbr = pbSet('scale', total);
+    exStop(); exPhase('done'); ex.target = null; $('exBig').textContent = total;
+    $('exMsg').textContent = 'Score: ' + total + ' out of 100, the average of the 5 notes.';
     var heard = res.filter(function (r) { return !r.none; }), bias = heard.length ? mean(heard.map(function (r) { return r.bias; })) : 0;
     var tips = [];
-    tips.push(hits === 5 ? 'Perfect run. Try again for a clean streak, or redo the range test so the scale moves with your zone.' : hits >= 3 ? 'Good. A hit means you landed within half a semitone of the note on average.' : 'Keep at it. Hum the note quietly first, then open into the vowel.');
+    tips.push(total >= 90 ? 'Excellent. Redo the range test now and then so the scale moves with your zone.' : total >= 60 ? 'Good. Each note scores how close you landed (70%) and how steady you held it (30%).' : 'Keep at it. Hum the note quietly first, then open into the vowel.');
     if (heard.length && Math.abs(bias) >= 20) tips.push('You tend to land ' + (bias > 0 ? 'sharp (a bit high)' : 'flat (a bit low)') + ', by about ' + Math.round(Math.abs(bias)) + ' cents.');
-    exResult('<div class="final"><div><div class="big">' + hits + '<span style="font-size:24px">/5</span></div><div class="muted" style="font-size:13px">' + (isBest ? 'New best!' : 'Best: ' + best.hits + '/5') + '</div></div><div><h3>' + (hits === 5 ? 'Perfect scale' : hits >= 3 ? 'Nice work' : 'Warming up') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
+    exResult('<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div></div><div><h3>' + (total >= 90 ? 'Spot-on scale' : total >= 60 ? 'Nice work' : 'Warming up') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
   }
 
   // --- Siren: record a slide, measure how low and high it went ---
@@ -1729,37 +1801,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
   });
   function exSirenFinish() {
     var S = ex.sir, pts = eng.trail.filter(function (s) { return s.t >= S.t0; });
-    var v = pts.filter(function (s) { return s.m != null; }).map(function (s) { return s.m; });
     exStop(); exPhase('done');
-    if (v.length < 30) { $('exMsg').textContent = 'Not enough singing heard. Try again and slide a bit louder.'; return; }
-    var sm = v.map(function (x, i) { return median(v.slice(Math.max(0, i - 3), i + 4)); });
-    var srt = sm.slice().sort(function (a, b) { return a - b; });
-    var lo = Math.round(srt[Math.floor(srt.length * 0.02)]), hi = Math.round(srt[Math.floor(srt.length * 0.98)]);
-    // breaks: a sudden jump of more than 2.5 semitones that lasts (smoothed pitch), inside a
-    // continuous stretch of singing; the first and last ~0.15 s of each stretch are ignored
-    // (that is where the voice starts and stops, not where it breaks)
-    var breaks = [], run = [];
-    var scanRun = function () {
-      if (run.length > 30) {
-        var sr7 = run.map(function (x, i) { return median(run.slice(Math.max(0, i - 3), i + 4)); });
-        for (var i = 12; i < sr7.length - 12; i++) if (Math.abs(sr7[i] - sr7[i - 3]) > 2.5) { breaks.push(Math.round(Math.min(sr7[i], sr7[i - 3]))); i += 15; }
-      }
-      run = [];
-    };
-    pts.forEach(function (s) { if (s.m != null) run.push(s.m); else scanRun(); }); scanRun();
+    var R = scoreSiren(pts);
+    if (!R) { $('exMsg').textContent = 'Not enough singing heard. Try again and slide a bit louder.'; return; }
+    var lo = R.lo, hi = R.hi, breaks = R.breaks, pbr = pbSet('siren', R.score);
     var best = exBest('siren'), newTop = !best || hi > best.hi, newLow = !best || lo < best.lo;
     var nb = { lo: best ? Math.min(best.lo, lo) : lo, hi: best ? Math.max(best.hi, hi) : hi };
     store.set('pitchlab.ex.siren', nb);
-    $('exBig').textContent = noteName(lo) + '–' + noteName(hi);
-    $('exMsg').textContent = 'You slid from ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + ').';
+    $('exBig').textContent = R.score;
+    $('exMsg').textContent = 'Smoothness score: ' + R.score + ' out of 100. You slid from ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + ').';
     var tips = [];
+    tips.push('Evenness: ' + R.smoothness + '/100' + (R.smoothness < 70 ? ' (the line wobbled or moved in steps; glide slowly and keep the air steady)' : '') + '. No gaps: ' + R.continuity + '/100' + (R.continuity < 70 ? ' (the sound cut out; do the whole siren on one breath)' : '') + '.');
+    if (hi - lo < 12) tips.push('The glide covered less than an octave, which lowers the score. Go a bit lower and higher next time.');
     tips.push(breaks.length === 0 ? 'Smooth all the way, no breaks.' : breaks.length === 1 ? 'One break, around ' + noteName(breaks[0]) + '. That is usually where your voice switches register; sliding there slowly and lightly smooths it out.' : breaks.length + ' breaks, around ' + breaks.filter(function (b, i) { return breaks.findIndex(function (c) { return Math.abs(c - b) <= 1; }) === i; }).map(noteName).join(' and ') + '. That is usually where your voice switches register; slide through it slowly and lightly to smooth it out.');
     if (saved.use) {
       if (hi > saved.use.hi) tips.push('Your top went ' + (hi - saved.use.hi) + ' semitone' + (hi - saved.use.hi === 1 ? '' : 's') + ' above your measured range. Nice stretch.');
       if (lo < saved.use.lo) tips.push('Your bottom went below your measured range.');
     }
     tips.push('Goal for next time: reach ' + noteName(nb.hi + 1) + ' at the top. Small, gentle steps grow a range safely; stop if anything hurts.');
-    exResult('<div class="final"><div><div class="big" style="font-size:44px">' + shortSpan(lo, hi) + '</div><div class="muted" style="font-size:13px">' + (newTop || newLow ? 'New best ' + (newTop && newLow ? 'top and bottom' : newTop ? 'top' : 'bottom') + '!' : 'Best: ' + noteName(nb.lo) + '–' + noteName(nb.hi)) + '</div></div><div><h3>' + noteName(lo) + ' to ' + noteName(hi) + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
+    exResult('<div class="final"><div><div class="big">' + R.score + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div></div><div><h3>' + (R.score >= 90 ? 'Silky smooth' : R.score >= 70 ? 'Smooth glide' : R.score >= 50 ? 'Getting smoother' : 'Bumpy ride') + ' · ' + noteName(lo) + ' to ' + noteName(hi) + (newTop || newLow ? ' (new widest)' : '') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
   }
 
   function renderEx(now) {
