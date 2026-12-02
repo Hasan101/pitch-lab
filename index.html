@@ -1342,18 +1342,39 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
         + poly('36,10 41,1 46,8 50,-1 54,8 59,1 64,10 50,16', '#eaf8ff', 2)
         + gem(50, 47, 1.05, '#ffffff', '#9fd2ff', '#3f7ef0'))
         + sparkle(86, 12, 6) + sparkle(12, 20, 4) + sparkle(90, 80, 4) + sparkle(14, 86, 5);
-    } else { // Master: black and red. Blood-red burst, red wings and laurel, black shield with a red rim,
-      // a blazing eight-point star, a red-and-black crown, black banner
+    } else { // Master: black and red. Ornate curved blades sweep out from the centre like horns and
+      // wings, around a faceted crystal star that shimmers in many colours.
       var K = 'url(#' + id + 'k)';
-      o = o.replace('</defs>', lin('k', '#4a4a52', '#16161a', '#000000') + '<radialGradient id="' + id + 'f"><stop offset="0" stop-color="#fff2c2"/><stop offset=".35" stop-color="#ff5a3c"/><stop offset="1" stop-color="#9e0010"/></radialGradient></defs>');
-      o += '<circle cx="50" cy="50" r="50" fill="url(#' + id + 'a)"/>' + rays(20, 36, 50, '#1a0a0c', 0.95) + rays(20, 31, 44, r.base, 0.95) + wings(5, M, 50, 28) + laurel(M)
-        + core(0.8, path(SH, M, 3) + path('M50 17 L74 24.5 V45 C74 61 64 73 50 82 C36 73 26 61 26 45 V24.5 Z', K, 2, r.base)
-        + path('M50 17 L74 24.5 V40 C62 35 44 38 26 49 V24.5 Z', 'url(#' + id + 's)', 0)
-        + poly(star(50, 47, 27, 11, 8), 'url(#' + id + 'f)', 2.6) + poly(star(50, 47, 10, 4, 4), '#0a0002', 1.5, '#fff2c2') + '<circle cx="50" cy="47" r="2.6" fill="#ff3344"/>'
-        + crown(4, 30, '#ff2638', K, K, r.base)
-        + path('M18 80 L82 80 L78 88 L82 96 L18 96 L22 88 Z', K, 2.2, r.base) + '<path d="M26 85 H74" stroke="' + r.base + '" stroke-width="2" stroke-linecap="round"/>'
-        + poly(star(50, 88, 5, 2), r.base, 1))
-        + sparkle(88, 10, 6) + sparkle(10, 14, 5) + sparkle(92, 60, 3.5) + sparkle(8, 62, 3.5);
+      o = o.replace('</defs>', lin('k', '#3c3c44', '#121216', '#000000') + '</defs>');
+      // one blade: a crescent that starts at the centre and curls at the tip; drawn twice (dark body, red edge)
+      // one blade: a wide scythe that sweeps out from the plate and hooks at the tip (sd = side, -1 left, 1 right)
+      var blade = function (sd, ang, L, wdt, curl, rx, ry) {
+        var d = 'M0 ' + (-wdt / 2) + ' C' + f1(L * 0.3) + ' ' + f1(-wdt * 1.6) + ' ' + f1(L * 0.75) + ' ' + f1(-wdt * 1.6 - curl * 0.4) + ' ' + L + ' ' + (-curl)
+          + ' C' + f1(L * 0.78) + ' ' + f1(-curl * 0.35) + ' ' + f1(L * 0.4) + ' ' + f1(wdt * 0.2) + ' 0 ' + (wdt / 2) + ' Z';
+        var inner = 'M' + f1(L * 0.15) + ' ' + f1(-wdt * 0.55) + ' C' + f1(L * 0.42) + ' ' + f1(-wdt * 1.25) + ' ' + f1(L * 0.74) + ' ' + f1(-wdt * 1.25 - curl * 0.35) + ' ' + f1(L * 0.93) + ' ' + f1(-curl * 0.88);
+        return '<g transform="translate(' + (50 + sd * rx) + ' ' + ry + ') scale(' + sd + ' 1) rotate(' + ang + ')"><path d="' + d + '" fill="' + K + '" stroke="' + r.base + '" stroke-width="2.2" stroke-linejoin="round"/><path d="' + inner + '" fill="none" stroke="' + r.hi + '" stroke-width="1.3" stroke-linecap="round" opacity=".85"/></g>';
+      };
+      o += '<circle cx="50" cy="50" r="50" fill="url(#' + id + 'a)" opacity=".75"/>';
+      [-1, 1].forEach(function (sd) {
+        o += blade(sd, -66, 36, 9, 13, 6, 47)   // tall horn sweeping up
+          + blade(sd, -18, 40, 9, 14, 10, 50)    // wing out to the side
+          + blade(sd, 32, 34, 8, 12, 9, 60)      // tail sweeping down
+          + blade(sd, -40, 28, 7, 9, 12, 47);   // short inner blade on top
+      });
+      // central plate: a black diamond with a red rim, a fine inner line and a small spike top and bottom
+      o += poly('50,14 76,50 50,86 24,50', K, 2.6, r.base) + poly('50,21 70,50 50,79 30,50', 'none', 1.1, r.hi)
+        + poly('50,2 54,12 50,16 46,12', r.base, 1.4, ink) + poly('50,98 54,88 50,84 46,88', r.base, 1.4, ink);
+      // faceted crystal star: each of the 8 points is two facets, light and dark, in shifting colours
+      var cols = ['#ffffff', '#ffd1dc', '#ff5a6e', '#ffe08a', '#ffffff', '#ff9cc0', '#ff2d44', '#ffc2a8'];
+      var shade = ['#ffb3c1', '#ff6b81', '#b0001a', '#ff8c5a', '#ffd7e0', '#d6204a', '#7a0010', '#ff6a50'];
+      var R1 = 19, R2 = 7;
+      for (var q = 0; q < 8; q++) {
+        var at = -Math.PI / 2 + q * Math.PI / 4, al = at - Math.PI / 8, ar = at + Math.PI / 8;
+        var tip = f1(50 + R1 * Math.cos(at)) + ',' + f1(50 + R1 * Math.sin(at)), vl = f1(50 + R2 * Math.cos(al)) + ',' + f1(50 + R2 * Math.sin(al)), vr = f1(50 + R2 * Math.cos(ar)) + ',' + f1(50 + R2 * Math.sin(ar));
+        o += poly('50,50 ' + vl + ' ' + tip, cols[q], 0.8) + poly('50,50 ' + tip + ' ' + vr, shade[q], 0.8);
+      }
+      o += '<polygon points="' + star(50, 50, R1, R2, 8) + '" fill="none" stroke="' + ink + '" stroke-width="1.6" stroke-linejoin="round"/>' + sparkle(50, 50, 4)
+        + sparkle(86, 12, 5.5) + sparkle(13, 16, 4.5) + sparkle(91, 74, 3.5) + sparkle(9, 76, 3.5);
     }
     return o + '</svg>';
   }
