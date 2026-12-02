@@ -281,9 +281,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <h2>Pitch match</h2>
       <span class="muted" style="font-size:13px">5 notes · listen, then sing it back</span>
     </div>
-    <div class="row" id="presetRow" role="group" aria-label="Note range">
-      <span class="muted" style="font-size:13px">Notes from:</span>
-    </div>
+    <p class="muted" id="presetRow" style="font-size:13px;margin:0"></p>
     <div class="stage">
       <div>
         <div class="phase" id="gPhase">Ready</div>
@@ -1448,7 +1446,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     el.innerHTML = '<div class="top">' + top + '</div>' + facts + '<button class="cta"><span>' + cta.text + '</span>' + arrow + '</button>';
     $('vtBtn').onclick = function () { voiceOpen = !voiceOpen; drawProfile(); };
     el.querySelectorAll('.vtlist button').forEach(function (b) {
-      b.onclick = function () { store.set('pitchlab.voice', b.dataset.v || null); voiceOpen = false; drawProfile(); if (saved.use) showResults(); };
+      b.onclick = function () { store.set('pitchlab.voice', b.dataset.v || null); voiceOpen = false; drawProfile(); rebuildPresets(); if (saved.use) showResults(); };
     });
     el.querySelector('.cta').onclick = function () { location.hash = PB_ROUTE[cta.k]; window.scrollTo(0, 0); };
   }
@@ -1538,31 +1536,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   }
 
   // ---------- pitch match game ----------
-  var BASE_PRESETS = [
-    { id: 'low', label: 'Low (bass, baritone)', lo: 43, hi: 55 },
-    { id: 'mid', label: 'Middle (tenor, alto)', lo: 50, hi: 62 },
-    { id: 'high', label: 'High (mezzo, soprano)', lo: 57, hi: 69 }];
-  var PRESETS = BASE_PRESETS, preset = null;
-  function rebuildPresets(preferMine) {
-    var sr = store.get('pitchlab.range');
-    PRESETS = BASE_PRESETS.slice();
-    if (sr) PRESETS.unshift(sr.tlo != null ? { id: 'mine', label: 'Middle of my range (' + noteName(sr.tlo) + '–' + noteName(sr.thi) + ')', lo: sr.tlo, hi: sr.thi } : { id: 'mine', label: 'My range (' + noteName(sr.lo) + '–' + noteName(sr.hi) + ')', lo: Math.round(sr.lo) + 2, hi: Math.round(sr.hi) - 2 });
-    if (preset == null || preferMine) preset = sr ? 'mine' : 'mid';
-    if (!PRESETS.some(function (p) { return p.id === preset; })) preset = 'mid';
-    drawPresets();
+  // The notes come from the user's voice type (picked on the home page, else guessed from the
+  // range test): an octave in the lower-middle of that type's range. With neither, a middle octave.
+  function gameZone() {
+    var vt = voiceTypeFor(store.get('pitchlab.range'));
+    return vt ? { lo: vt.lo + 4, hi: vt.lo + 16, vt: vt } : { lo: 50, hi: 62, vt: null };
   }
-  function drawPresets() {
-    var row = $('presetRow'); row.querySelectorAll('.chip').forEach(function (c) { c.remove(); });
-    PRESETS.forEach(function (p) {
-      var b = document.createElement('button'); b.className = 'chip'; b.textContent = p.label; b.setAttribute('aria-pressed', p.id === preset);
-      b.onclick = function () { if (game.running) return; preset = p.id; drawPresets(); }; row.appendChild(b);
-    });
+  function rebuildPresets() {
+    var z = gameZone();
+    $('presetRow').innerHTML = z.vt ? 'Notes for your voice type: <b style="color:var(--fg);text-transform:capitalize">' + z.vt.name + '</b> (' + noteName(z.lo) + '–' + noteName(z.hi) + '). You can change it on the home page.'
+      : 'Using middle notes (' + noteName(z.lo) + '–' + noteName(z.hi) + '). Choose your voice type on the home page to get notes that fit your voice.';
   }
   rebuildPresets();
 
   var game = { running: false, notes: [], idx: -1, results: [], target: null, phase: 'idle', phaseStart: 0, phaseLen: 1, token: 0 };
   function pickNotes() {
-    var p = PRESETS.find(function (x) { return x.id === preset; }); var lo = p.lo, hi = Math.max(p.hi, p.lo + 5), out = [];
+    var p = gameZone(), lo = p.lo, hi = p.hi, out = [];
     while (out.length < 5) { var n = lo + Math.floor(Math.random() * (hi - lo + 1)); if (!out.length || Math.abs(n - out[out.length - 1]) >= 2) out.push(n); }
     return out;
   }
