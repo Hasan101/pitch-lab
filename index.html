@@ -299,10 +299,9 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   <!-- EXERCISES -->
   <section class="card" id="v-ex" hidden>
     <div class="row between">
-      <h2>Exercises</h2>
+      <h2 id="exTitle">Long tone</h2>
       <span class="muted" style="font-size:13px" id="exZone"></span>
     </div>
-    <div class="row" id="exPick" role="group" aria-label="Exercise"></div>
     <p class="muted" id="exDesc" style="font-size:14px"></p>
     <div class="stage">
       <div>
@@ -1401,7 +1400,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   function showView(route) {
     var r = ROUTES[route] || ['home'];
     tab = r[0];
-    if (r[1] && !ex.running) ex.kind = r[1];
+    if (ex.running && r[1] !== ex.kind) exStop(); // leaving a running test stops it
+    if (r[1]) ex.kind = r[1];
     ['home', 'tuner', 'game', 'range', 'ex', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
     $('backHome').hidden = tab === 'home';
     if (tab === 'ex') exShow();
@@ -1529,7 +1529,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   function showFinal() {
     var rs = game.results, total = Math.round(mean(rs.map(function (r) { return r.score; })));
     var heard = rs.filter(function (r) { return !r.none; });
-    var stars = total >= 90 ? 5 : total >= 75 ? 4 : total >= 60 ? 3 : total >= 40 ? 2 : 1;
     var tips = [];
     if (heard.length) {
       var bias = mean(heard.map(function (r) { return r.bias; })), wob = mean(heard.map(function (r) { return r.wobble; }));
@@ -1541,7 +1540,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       if (heard.some(function (r) { return r.octave; })) tips.push('Some notes were sung an octave away from the reference. That still counts; it just means the reference sits outside your natural octave.');
     } else tips.push('No singing was detected. Check that the mic level bar moves when you sing.');
     var pbr = pbSet('pitch', total);
-    $('gFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(total)) + '<div class="stars">' + '★★★★★'.slice(0, stars) + '<span class="off">' + '★★★★★'.slice(stars) + '</span></div></div><div><h3>' + (total >= 90 ? 'Perfect pitch territory' : total >= 75 ? 'Great ear' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>';
+    $('gFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(total)) + '</div><div><h3>' + (total >= 90 ? 'Perfect pitch territory' : total >= 75 ? 'Great ear' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>';
     $('gFinal').hidden = false;
   }
   $('gStart').onclick = function () {
@@ -1828,11 +1827,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   function exShow() {
     var z = exZone();
     $('exZone').textContent = z.mine ? 'Using your comfortable zone ' + noteName(z.lo) + '–' + noteName(z.hi) : 'Do the range test first to use your own comfortable zone';
-    var row = $('exPick'); row.innerHTML = '';
-    Object.keys(EX).forEach(function (k) {
-      var b = document.createElement('button'); b.className = 'chip'; b.textContent = EX[k].name; b.setAttribute('aria-pressed', k === ex.kind);
-      b.onclick = function () { if (ex.running) return; ex.kind = k; exShow(); }; row.appendChild(b);
-    });
+    $('exTitle').textContent = EX[ex.kind].name;
     $('exDesc').textContent = EX[ex.kind].desc;
     if (!ex.running) {
       var best = pbGet(ex.kind);
