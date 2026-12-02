@@ -148,6 +148,10 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .ranks b{font:700 10.5px var(--display);white-space:nowrap}
 .ranks span{font:500 10px var(--mono);color:var(--muted)}
 .ranks-note{font-size:12px;color:var(--muted);margin:0}
+.pbreset{border-top:1px solid var(--line);padding-top:14px;margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pbreset .btn{padding:8px 16px;font-size:14px}
+.pbreset .btn.danger{background:var(--bad);color:#fff}
+.pbreset p{margin:0;font-size:14px;flex-basis:100%}
 .tt .pb{display:flex;flex-direction:column;align-items:flex-end;line-height:1;min-width:44px;text-align:right}
 .tt .pb small{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.12em;color:rgba(11,19,34,.6)}
 .tt .pb b{font:700 24px var(--display);color:#0b1322;margin-top:3px;white-space:nowrap}
@@ -256,6 +260,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     <canvas class="trail" id="cGame"></canvas>
     <div class="cards" id="gCards"></div>
     <div id="gFinal" hidden></div>
+    <div class="pbreset" data-pb="pitch"></div>
   </section>
 
   <!-- RANGE FINDER -->
@@ -296,6 +301,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <p class="muted" id="rCap" style="font-size:13px"></p>
       <div class="vtype" id="rType"></div>
     </div>
+    <div class="pbreset" data-pb="range"></div>
   </section>
 
   <!-- EXERCISES -->
@@ -317,6 +323,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     <canvas class="trail" id="cEx"></canvas>
     <div class="cards" id="exCards" hidden></div>
     <div id="exResult" hidden></div>
+    <div class="pbreset" data-pb="ex"></div>
   </section>
 
   <!-- ANALYZE A CLIP -->
@@ -1235,15 +1242,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   function pbAll() {
     var pb = store.get('pitchlab.pb') || {};
     // carry over bests saved before scores existed
-    var old = store.get('pitchlab.best'); if (typeof old === 'number' && !(pb.pitch >= old)) pb.pitch = old;
-    var r = store.get('pitchlab.range'); if (r && r.hi != null && !(pb.range >= r.hi - r.lo)) pb.range = r.hi - r.lo;
+    var old = store.get('pitchlab.best'); if (typeof old === 'number' && !('pitch' in pb)) pb.pitch = old;
+    var r = store.get('pitchlab.range'); if (r && r.hi != null && !('range' in pb)) pb.range = r.hi - r.lo;
     return pb;
   }
   function pbGet(k) { var v = pbAll()[k]; return typeof v === 'number' ? v : null; }
   // saves v if it beats the old best; returns the previous best (null if none) and whether it is new
   function pbSet(k, v) {
     var pb = pbAll(), prev = typeof pb[k] === 'number' ? pb[k] : null, isNew = prev == null || v > prev;
-    if (isNew) { pb[k] = v; store.set('pitchlab.pb', pb); }
+    if (isNew) { pb[k] = v; store.set('pitchlab.pb', pb); drawResets(); }
     return { prev: prev, isNew: isNew };
   }
   // ---------- ranks ----------
@@ -1397,6 +1404,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       b.setAttribute('aria-label', b.querySelector('h3').textContent + ', personal best ' + (k === 'range' ? octaves(v) + ' octaves' : v + ' out of 100') + ', ' + (k === 'range' ? rankForRange(v) : rankFor(v)).name + ' rank');
     });
   }
+  // "Reset personal best" at the bottom of each test page, with an are-you-sure step
+  var PB_NAMES = { pitch: 'Pitch match', range: 'Range finder', long: 'Long tone', scale: 'Scale match', siren: 'Siren' };
+  function pbReset(k) {
+    var pb = pbAll(); pb[k] = null; store.set('pitchlab.pb', pb);
+    if (k === 'pitch') store.set('pitchlab.best', null);
+    if (k === 'long') store.set('pitchlab.ex.long', null);   // longest hold (progress bar)
+    if (k === 'siren') store.set('pitchlab.ex.siren', null); // widest glide (next goal)
+  }
+  function drawResets() {
+    document.querySelectorAll('.pbreset').forEach(function (el) {
+      var k = el.dataset.pb === 'ex' ? ex.kind : el.dataset.pb, v = pbGet(k), name = PB_NAMES[k];
+      var ask = function () {
+        el.innerHTML = '<p>Reset your ' + name + ' personal best? This can\'t be undone.</p><button class="btn danger">Yes, reset</button><button class="btn ghost">Cancel</button>';
+        var b = el.querySelectorAll('button');
+        b[0].onclick = function () { pbReset(k); if (k === 'range') showResults(); else if (tab === 'ex') exShow(); drawResets(); el.hidden = false; el.innerHTML = '<p class="muted">Your ' + name + ' personal best was reset.</p>'; };
+        b[1].onclick = drawResets;
+      };
+      el.hidden = v == null;
+      el.innerHTML = '<button class="btn ghost">Reset personal best</button><span class="muted" style="font-size:13px">Current best: ' + (k === 'range' ? octaves(v || 0) + ' octaves' : v) + '</span>';
+      el.querySelector('button').onclick = ask;
+    });
+  }
   function bestLine(r, unit) { return r.isNew ? 'New personal best!' : 'Personal best: ' + r.prev + (unit || ''); }
 
   function showView(route) {
@@ -1409,7 +1438,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     if (tab === 'ex') exShow();
     if (tab === 'file') drawFile(); else if (!eng.on) renderIdle();
     if (tab === 'range') showResults();
-    if (tab === 'home') { drawHomeBests(); drawRankList(); }
+    if (tab === 'home') { drawHomeBests(); drawRankList(); } else drawResets();
   }
   function routeFromHash() { return location.hash.replace(/^#/, ''); }
   document.querySelectorAll('[data-go]').forEach(function (b) {
