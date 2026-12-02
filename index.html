@@ -138,10 +138,13 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt h3{font-size:17px;font-weight:700;line-height:1.1}
 .tt p{margin:2px 0 0;font:500 13px/1.3 var(--body);color:rgba(11,19,34,.78)}
 .rank{display:flex;align-items:center;gap:8px;margin-top:8px;font:700 15px var(--display);letter-spacing:.04em;text-transform:uppercase}
-.rank svg{width:68px;height:68px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.rank{gap:14px;margin-top:12px}
+.rank>svg{width:84px;height:128px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
 .tt .pbw{display:flex;align-items:center;gap:8px}
-.tt .pbr:not(:empty){width:60px;height:60px;flex:none;margin:-6px 0}
-.tt .pbw svg{width:60px;height:60px;display:block;filter:drop-shadow(0 2px 3px rgba(11,19,34,.45))}
+.tt .pbr:not(:empty){width:56px;height:85px;flex:none;margin:-12px 4px -12px 0;align-self:start}
+.tt .pbw{align-self:stretch}
+.tt .pbw>.pb{align-self:center}
+.tt .pbr>svg{width:56px;height:85px;display:block;filter:drop-shadow(0 3px 3px rgba(11,19,34,.4))}
 .ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 8px}
 .ranks div{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
 .ranks div>svg{width:100%;max-width:96px;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
@@ -1387,7 +1390,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     }
     return o + '</svg>';
   }
-  function rankHTML(r) { return '<div class="rank">' + rankBadge(r) + '<span>' + r.name + '</span></div>'; }
+  function rankHTML(r) { return '<div class="rank">' + rankBanner(r) + '<span>' + r.name + '</span></div>'; }
   // A hanging cloth banner behind each badge for the Ranks list; the cloth gets longer and fancier
   // with each rank (ragged, pointed, swallowtail, gold trim, side tabs, a second layer, a gem).
   var BANNER = [
@@ -1437,7 +1440,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   function drawHomeBests() {
     document.querySelectorAll('.tt[data-go]').forEach(function (b) {
       var k = PB_KEYS[b.dataset.go], v = pbGet(k), el = b.querySelector('.pb b');
-      b.querySelector('.pbr').innerHTML = v == null ? '' : rankBadge(k === 'range' ? rankForRange(v) : rankFor(v));
+      b.querySelector('.pbr').innerHTML = v == null ? '' : rankBanner(k === 'range' ? rankForRange(v) : rankFor(v));
       if (v == null) { el.textContent = '–'; return; }
       el.textContent = k === 'range' ? octaves(v) : String(v);
       b.setAttribute('aria-label', b.querySelector('h3').textContent + ', personal best ' + (k === 'range' ? octaves(v) + ' octaves' : v + ' out of 100') + ', ' + (k === 'range' ? rankForRange(v) : rankFor(v)).name + ' rank');
