@@ -1341,7 +1341,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       + pl('52,6 68,6 74,13 60,26 46,13', C.hi) + '<path d="M46 13 H74 M56 13 L60 26 L64 13" fill="none" stroke="' + C.ink + '" stroke-width="1.5" stroke-linejoin="round"/>'
       + pl('60,96 67,104 60,116 53,104', C.rim);
     else {
-      ['50,24 60,1 70,24', '50,96 60,119 70,96', '84,32 116,24 98,54', '36,32 4,24 22,54', '84,88 116,96 98,66', '36,88 4,96 22,66'].forEach(function (p) { o += pl(p, C.plate); });
+      ['40,32 33,2 49,15 60,0 71,15 87,2 80,32', '28,40 2,28 13,49 0,57 14,66 5,80 28,84', '92,40 118,28 107,49 120,57 106,66 115,80 92,84', '52,98 60,119 68,98'].forEach(function (p) { o += pl(p, C.plate); });
       o += hex(60, 44, C.rim) + '<path d="M32 60 H40 L45 46 L52 76 L60 32 L68 88 L75 46 L80 60 H88" fill="none" stroke="' + C.hi + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
     }
     return o + '</g></svg>';
