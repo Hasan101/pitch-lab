@@ -1483,10 +1483,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     if (next) cta = { k: next, text: (have.length || rangeBest != null ? 'Try next: ' : 'Start with ') + PB_NAMES[next] };
     else { var weak = SCORED.slice().sort(function (a, b) { return pbGet(a) - pbGet(b); })[0]; cta = { k: weak, text: 'Work on your weakest: ' + PB_NAMES[weak] }; }
     var top;
-    if (have.length) {
+    var done = have.length + (rangeBest != null ? 1 : 0), total = SCORED.length + 1;
+    if (done === total) { // the overall rank appears only once every test has a result
       var avg = Math.round(mean(have.map(pbGet))), r = rankFor(avg);
-      top = rankBanner(r) + '<div><small>Overall rank</small><b>' + r.name + '</b><p>Average of your best scores: <strong>' + avg + '</strong>' + (have.length < SCORED.length ? ' (' + have.length + ' of ' + SCORED.length + ' tests)' : '') + '</p></div>';
-    } else top = '<div><small>Your voice</small><b>Welcome</b><p>' + (rangeBest != null ? 'Take a scored test to get your overall rank.' : 'Find your range first. It sets the notes the other tests use, and tells you your voice type.') + '</p></div>';
+      top = rankBanner(r) + '<div><small>Overall rank</small><b>' + r.name + '</b><p>Average of your best scores: <strong>' + avg + '</strong></p></div>';
+    } else if (done) top = '<div><small>Overall rank</small><b>' + done + ' of ' + total + ' tests done</b><p>Complete all ' + total + ' tests to get your overall rank.</p></div>';
+    else top = '<div><small>Your voice</small><b>Welcome</b><p>Find your range first. It sets the notes the other tests use, and tells you your voice type. Complete all ' + total + ' tests to get your overall rank.</p></div>';
     var facts = U ? '<div class="facts"><div><span>Voice type</span><b style="text-transform:capitalize">' + voiceTypeFor(U).name + '</b></div><div><span>Range</span><b>' + octaves(U.hi - U.lo) + ' oct</b></div><div><span>Notes</span><b>' + noteName(U.lo) + '–' + noteName(U.hi) + '</b></div></div>' : '';
     el.innerHTML = '<div class="top">' + top + '</div>' + facts + '<button class="cta"><span>' + cta.text + '</span>' + arrow + '</button>';
     el.querySelector('.cta').onclick = function () { location.hash = PB_ROUTE[cta.k]; window.scrollTo(0, 0); };
