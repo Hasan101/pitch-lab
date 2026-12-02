@@ -142,11 +142,11 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt .pbw{display:flex;align-items:center;gap:8px}
 .tt .pbr:not(:empty){width:60px;height:60px;flex:none;margin:-6px 0}
 .tt .pbw svg{width:60px;height:60px;display:block;filter:drop-shadow(0 2px 3px rgba(11,19,34,.45))}
-.ranks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px 4px}
+.ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 8px}
 .ranks div{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
-.ranks svg{width:100%;max-width:46px;aspect-ratio:1;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
-.ranks b{font:700 10.5px var(--display);white-space:nowrap}
-.ranks span{font:500 10px var(--mono);color:var(--muted)}
+.ranks div>svg{width:100%;max-width:96px;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+.ranks b{font:700 14px var(--display);white-space:nowrap;margin-top:2px}
+.ranks span{font:500 12px var(--mono);color:var(--muted)}
 .ranks-note{font-size:12px;color:var(--muted);margin:0}
 .pbreset{border-top:1px solid var(--line);padding-top:14px;margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .pbreset .btn{padding:8px 16px;font-size:14px}
@@ -168,6 +168,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .back:hover{color:var(--fg)}
 .back:focus-visible{outline:2px solid var(--sky);outline-offset:2px;border-radius:6px}
 @media (min-width:761px){ .tlist{grid-template-columns:1fr} }
+@media (min-width:640px){ .ranks{grid-template-columns:repeat(7,minmax(0,1fr))} }
 @media (max-width:560px){
   .tuner{grid-template-columns:1fr;gap:8px}
   .tests{grid-template-columns:1fr}
@@ -1387,10 +1388,53 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     return o + '</svg>';
   }
   function rankHTML(r) { return '<div class="rank">' + rankBadge(r) + '<span>' + r.name + '</span></div>'; }
+  // A hanging cloth banner behind each badge for the Ranks list; the cloth gets longer and fancier
+  // with each rank (ragged, pointed, swallowtail, gold trim, side tabs, a second layer, a gem).
+  var BANNER = [
+    { c1: '#4f7360', c2: '#22382c', t: '#a9bdb3' }, { c1: '#8a5530', c2: '#472610', t: '#e0a66a' },
+    { c1: '#7a8597', c2: '#3c4454', t: '#eef2f7' }, { c1: '#c01e36', c2: '#5e0716', t: '#f6c845' },
+    { c1: '#1a8a88', c2: '#0a4044', t: '#b4f4ec' }, { c1: '#2c63e6', c2: '#0f2b78', t: '#c9ecff' },
+    { c1: '#26262c', c2: '#050506', t: '#e8192c' }
+  ];
+  function rankBanner(r) {
+    var k = RANKS.indexOf(r), B = BANNER[k], id = 'bn' + (++badgeN), cl = 'url(#' + id + ')', t = B.t;
+    var shapes = [
+      'M14 12 H86 V120 L76 126 L64 119 L50 127 L36 119 L24 126 L14 120 Z',  // Rookie: ragged hem
+      'M13 12 H87 V116 L50 136 L13 116 Z',                                    // Bronze: pointed
+      'M13 12 H87 V136 L50 116 L13 136 Z',                                    // Silver: swallowtail
+      'M12 12 H88 V120 L50 142 L12 120 Z',                                    // Gold: long point
+      'M12 12 H88 V122 L66 132 L50 144 L34 132 L12 122 Z',                    // Platinum
+      'M12 12 H88 V124 L66 134 L50 146 L34 134 L12 124 Z',                    // Diamond
+      'M12 12 H88 V124 L70 132 L50 148 L30 132 L12 124 Z'                     // Master
+    ];
+    var d = shapes[k];
+    var o = '<svg viewBox="0 0 100 152" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + B.c1 + '"/><stop offset="1" stop-color="' + B.c2 + '"/></linearGradient>'
+      + '<clipPath id="' + id + 'c"><path d="' + d + '"/></clipPath></defs>';
+    // a second, wider layer behind for Diamond and Master
+    if (k >= 5) o += '<path d="M6 14 H94 V134 L50 152 L6 134 Z" fill="' + B.c2 + '" stroke="' + t + '" stroke-width="3" stroke-linejoin="round"/>';
+    // side tabs for Platinum and up
+    if (k >= 4) o += '<path d="M4 18 H14 V60 L9 66 L4 60 Z M96 18 H86 V60 L91 66 L96 60 Z" fill="' + B.c2 + '" stroke="' + t + '" stroke-width="2" stroke-linejoin="round"/>';
+    o += '<path d="' + d + '" fill="' + cl + '"/>'
+      // folds in the cloth
+      + '<g clip-path="url(#' + id + 'c)"><rect x="28" y="0" width="7" height="152" fill="#000" opacity=".12"/><rect x="64" y="0" width="9" height="152" fill="#000" opacity=".12"/><rect x="40" y="0" width="5" height="152" fill="#fff" opacity=".07"/>'
+      + (k >= 1 ? '<path d="' + d + '" fill="none" stroke="' + t + '" stroke-width="' + (k >= 3 ? 5 : 3) + '" opacity=".95"/>' : '') + '</g>'
+      + '<path d="' + d + '" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>';
+    // stitched pattern under the badge
+    var zz = 'M24 108'; for (var x = 24; x < 76; x += 6) zz += ' L' + (x + 3) + ' ' + (x % 12 === 0 ? 104 : 112) + ' L' + (x + 6) + ' 108';
+    o += '<path d="' + zz + '" fill="none" stroke="' + t + '" stroke-width="2.2" stroke-linejoin="round" opacity=".8"/>';
+    if (k >= 3) o += '<path d="M24 100 H76" stroke="' + t + '" stroke-width="1.5" opacity=".6"/><path d="M24 116 H76" stroke="' + t + '" stroke-width="1.5" opacity=".6"/>';
+    // gem at the tip for Platinum and up
+    if (k >= 4) { var ty = k === 4 ? 128 : k === 5 ? 130 : 132; o += '<path d="M50 ' + (ty - 7) + ' L56 ' + ty + ' L50 ' + (ty + 7) + ' L44 ' + ty + ' Z" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><path d="M50 ' + (ty - 7) + ' L56 ' + ty + ' L50 ' + ty + ' Z" fill="#fff" opacity=".6"/>'; }
+    // hanging rod with end knobs
+    o += '<rect x="3" y="6" width="94" height="8" rx="4" fill="' + (k >= 3 ? '#e3a92a' : '#5b4636') + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><circle cx="4" cy="10" r="5" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><circle cx="96" cy="10" r="5" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>';
+    // the badge itself
+    o += rankBadge(r).replace('<svg viewBox="0 0 100 100"', '<svg x="8" y="16" width="84" height="84" viewBox="0 0 100 100"');
+    return o + '</svg>';
+  }
   function drawRankList() {
     $('rankList').innerHTML = RANKS.map(function (r, i) {
       var hi = i < RANKS.length - 1 ? RANKS[i + 1].min - 1 : 100;
-      return '<div>' + rankBadge(r) + '<b>' + r.name + '</b><span>' + r.min + (i === RANKS.length - 1 ? '+' : '–' + hi) + '</span></div>';
+      return '<div>' + rankBanner(r) + '<b>' + r.name + '</b><span>' + r.min + (i === RANKS.length - 1 ? '+' : '–' + hi) + '</span></div>';
     }).join('');
     $('rankNote').textContent = 'Range finder ranks by octaves: Bronze from ' + RANGE_OCT[1] + ', Silver ' + RANGE_OCT[2] + ', Gold ' + RANGE_OCT[3] + ', Platinum ' + RANGE_OCT[4] + ', Diamond ' + RANGE_OCT[5] + ', Master ' + RANGE_OCT[6] + ' octaves or more.';
   }
