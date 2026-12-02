@@ -26,10 +26,7 @@ h3{font-family:var(--display);font-weight:600;font-size:17px;margin:0}
 p{margin:0}
 .muted{color:var(--muted)}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--panel);padding:4px;border-radius:14px;border:1px solid var(--line)}
-.tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:10px 6px;border-radius:10px;cursor:pointer;min-width:0}
-.tabs button[aria-selected="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
-.tabs button:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .between{justify-content:space-between}
@@ -125,8 +122,41 @@ ul.tips{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:
 .vtype{background:var(--panel2);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .vtype h3{font-size:19px}
 footer{color:var(--muted);font-size:12px;line-height:1.6}
+/* home page */
+.home{display:flex;flex-direction:column;gap:14px}
+.home .sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.home .hint{color:var(--muted);font-size:12px}
+.trow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:18px;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:color-mix(in srgb,var(--sky) 50%,var(--line))}
+.tile:active{transform:scale(.98)}
+.tile:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.tt{padding:14px 12px 12px;display:flex;flex-direction:column;gap:10px;min-height:172px;min-width:0}
+.tt .ico{width:44px;height:44px;border-radius:12px;background:var(--panel2);color:var(--coral);padding:9px;flex:none}
+.tt:nth-child(even) .ico{color:var(--sky)}
+.ico svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tt h3{font-size:16px;line-height:1.15}
+.tt p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.35}
+.tt .go{margin-top:auto;font-size:12px;font-weight:600}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tw{padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.tw h3{font-size:18px}
+.tw p{margin:0;color:var(--muted);font-size:13px;grid-column:1}
+.tw .viz{grid-row:1/3;grid-column:2;width:92px;height:56px;border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center;font:800 26px var(--display);color:var(--fg)}
+.tw .viz small{font-size:.5em;color:var(--muted);font-weight:600}
+.tw .viz svg{width:44px;height:30px;color:var(--sky)}
+.tw.live{background:linear-gradient(135deg,color-mix(in srgb,var(--coral) 18%,var(--panel)),var(--panel) 60%)}
+.back{appearance:none;border:0;background:transparent;color:var(--muted);font:600 14px var(--body);padding:6px 2px;cursor:pointer;align-self:flex-start}
+.back:hover{color:var(--fg)}
+.back:focus-visible{outline:2px solid var(--sky);outline-offset:2px;border-radius:6px}
+@media (max-width:760px){
+  .trow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));padding:2px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));scroll-padding-inline:max(16px,env(safe-area-inset-left,0px))}
+  .trow::-webkit-scrollbar{display:none}
+  .tt{flex:0 0 132px;scroll-snap-align:start}
+  .tools{grid-template-columns:1fr}
+}
+@media (min-width:761px){ .home .hint{display:none} }
 @media (max-width:560px){
-  .tabs{grid-template-columns:repeat(3,1fr)}
   .tuner{grid-template-columns:1fr;gap:8px}
   .tests{grid-template-columns:1fr}
   .cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
@@ -141,7 +171,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   <header>
     <div>
       <h1>Pitch<span>Lab</span></h1>
-      <p class="sub">Live pitch tracking, a note-matching game and a range finder. Prototype.</p>
+      <p class="sub">Test your voice, then train it.</p>
     </div>
   </header>
 
@@ -153,16 +183,26 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   </div>
   <div class="notice" id="micErr" hidden></div>
 
-  <nav class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="tuner" id="t-tuner">Live pitch</button>
-    <button role="tab" aria-selected="false" data-tab="game" id="t-game">Pitch match</button>
-    <button role="tab" aria-selected="false" data-tab="range" id="t-range">Range finder</button>
-    <button role="tab" aria-selected="false" data-tab="ex" id="t-ex">Exercises</button>
-    <button role="tab" aria-selected="false" data-tab="file" id="t-file">Analyze a clip</button>
-  </nav>
+  <button class="back" id="backHome" hidden>← Home</button>
+
+  <!-- HOME -->
+  <section class="home" id="v-home">
+    <div class="sec"><h2>Tests</h2><span class="hint">Swipe for more →</span></div>
+    <div class="trow">
+      <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><h3>Pitch match</h3><p>Hear a note, sing it back.</p><span class="go">5 rounds</span></button>
+      <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><h3>Range finder</h3><p>Lowest note, highest note, voice type.</p><span class="go">About 2 min</span></button>
+      <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><h3>Long tone</h3><p>Hold one note as steady as you can.</p><span class="go">Steadiness</span></button>
+      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><h3>Scale match</h3><p>Sing a 5-note scale back.</p><span class="go">Do re mi fa sol</span></button>
+      <button class="tile tt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><h3>Siren</h3><p>Glide smoothly from low to high.</p><span class="go">Smooth changes</span></button>
+    </div>
+    <div class="tools">
+      <button class="tile tw live" data-go="live-pitch"><h3>Live pitch</h3><p>See the note you're singing as you sing it.</p><span class="viz">A3<small>+4¢</small></span></button>
+      <button class="tile tw" data-go="analyze-clip"><h3>Analyze a clip</h3><p>Upload a recording and see its pitch line.</p><span class="viz"><svg viewBox="0 0 32 22" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><path d="M4 11v0M8 7v8M12 3v16M16 6v10M20 1v20M24 7v8M28 10v2"/></svg></span></button>
+    </div>
+  </section>
 
   <!-- LIVE PITCH -->
-  <section class="card" id="v-tuner">
+  <section class="card" id="v-tuner" hidden>
     <div class="tuner">
       <div class="bignote" id="tNote">A<small>3</small></div>
       <div>
@@ -1127,17 +1167,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
     return { t0: now - 6000, t1: now, lo: view.c - (spread || 8), hi: view.c + (spread || 8) };
   }
 
-  // ---------- tabs ----------
-  var tab = 'tuner';
-  document.querySelectorAll('.tabs button').forEach(function (b) {
-    b.onclick = function () {
-      tab = b.dataset.tab;
-      document.querySelectorAll('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b); });
-      ['tuner', 'game', 'range', 'ex', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
-      if (tab === 'ex') exShow();
-      if (tab === 'file') drawFile(); else if (!eng.on) renderIdle();
-      if (tab === 'range') showResults();
-    };
+  // ---------- home page and views ----------
+  // Each card on the home page opens a view; the address (#pitch-match etc.) follows it so the
+  // phone's back button returns home.
+  var ROUTES = { 'live-pitch': ['tuner'], 'pitch-match': ['game'], 'range-finder': ['range'], 'long-tone': ['ex', 'long'],
+    'scale-match': ['ex', 'scale'], 'siren': ['ex', 'siren'], 'analyze-clip': ['file'] };
+  var tab = 'home';
+  function showView(route) {
+    var r = ROUTES[route] || ['home'];
+    tab = r[0];
+    if (r[1] && !ex.running) ex.kind = r[1];
+    ['home', 'tuner', 'game', 'range', 'ex', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+    $('backHome').hidden = tab === 'home';
+    if (tab === 'ex') exShow();
+    if (tab === 'file') drawFile(); else if (!eng.on) renderIdle();
+    if (tab === 'range') showResults();
+  }
+  function routeFromHash() { return location.hash.replace(/^#/, ''); }
+  document.querySelectorAll('[data-go]').forEach(function (b) {
+    b.onclick = function () { location.hash = b.dataset.go; window.scrollTo(0, 0); };
+  });
+  $('backHome').onclick = function () {
+    if (ROUTES[routeFromHash()] && history.length > 1 && cameFromHome) history.back(); else location.hash = '';
+  };
+  var cameFromHome = false;
+  window.addEventListener('hashchange', function (e) {
+    cameFromHome = !ROUTES[(e.oldURL.split('#')[1] || '')];
+    showView(routeFromHash());
   });
 
   function render(now) {
@@ -1530,7 +1586,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
   // Long note (breath control), Scale match (pitch accuracy), Siren (range). They use the comfortable
   // zone from the range test when there is one, otherwise a middle default (C3-C4).
   var EX = {
-    long: { name: 'Long note', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score is how long you held it and how steady it stayed.' },
+    long: { name: 'Long tone', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score is how long you held it and how steady it stayed.' },
     scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes going up (do re mi fa sol) inside your comfortable zone. Then sing them back one at a time as each note lights up. Each note is a hit or a miss.' },
     siren: { name: 'Siren', desc: 'Range. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". The app shows how far you went and sets a goal just past it for next time.' }
   };
@@ -1721,6 +1777,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { VoiceGat
     $('exTimer').style.background = ex.phase === 'sing' ? C.coral : C.sky;
   }
   exShow();
+  showView(routeFromHash());
 
   // ---------- offline analysis (file + demo) ----------
   var fileTrace = null, fileName = '';
