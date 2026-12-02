@@ -18,7 +18,7 @@
 html,body{background:var(--bg);color:var(--fg)}
 body{font-family:var(--body);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
 .wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,6vw,40px);line-height:1;margin:0;letter-spacing:-.02em}
 h1 span{color:inherit}
 .sub{color:var(--muted);margin:6px 0 0;font-size:14px}
@@ -40,6 +40,11 @@ p{margin:0}
 .trail{width:100%;height:220px;display:block;border-radius:12px;background:var(--bg)}
 .tall{height:260px}
 .micbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.micround{appearance:none;border:0;width:48px;height:48px;flex:none;border-radius:50%;background:var(--sky);color:#06263a;display:grid;place-items:center;cursor:pointer;transition:transform .15s,filter .15s}
+.micround svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.micround:hover{filter:brightness(1.08)} .micround:active{transform:scale(.95)}
+.micround:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.micround.on{background:transparent;color:var(--good);box-shadow:inset 0 0 0 2px var(--good),0 0 0 4px color-mix(in srgb,var(--good) 22%,transparent);cursor:default}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
 .dot.on{background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 25%,transparent)}
 .level{flex:1;min-width:80px;height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
@@ -141,7 +146,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .rank{gap:14px;margin-top:12px}
 .rank>svg{width:84px;height:128px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
 .tt .pbw{display:flex;align-items:center;gap:8px}
-.tt .pbr:not(:empty){width:56px;height:85px;flex:none;margin:-12px 4px -12px 0;align-self:start}
+.tt .pbr:not(:empty){width:56px;height:85px;flex:none;margin:-12px 4px -6px 0;align-self:start}
 .tt .pbw{align-self:stretch}
 .tt .pbw>.pb{align-self:center}
 .tt .pbr>svg{width:56px;height:85px;display:block;filter:drop-shadow(0 3px 3px rgba(11,19,34,.4))}
@@ -155,6 +160,24 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .pbreset .btn{padding:8px 16px;font-size:14px}
 .pbreset .btn.danger{background:var(--bad);color:#fff}
 .pbreset p{margin:0;font-size:14px;flex-basis:100%}
+.tt .prog{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.tt .prog .bar{height:8px;border-radius:99px;background:rgba(11,19,34,.18);overflow:hidden}
+.tt .prog .bar i{display:block;height:100%;width:0;border-radius:99px;background:#0b1322;transition:width .4s}
+.tt .prog small{font:600 12px var(--body);color:rgba(11,19,34,.82)}
+.profile{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.profile .top{display:flex;align-items:center;gap:16px}
+.profile .top>svg{width:64px;height:97px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+.profile .top small{font:600 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.profile .top b{display:block;font:700 28px var(--display);line-height:1.15}
+.profile .top p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.profile .top p strong{color:var(--fg)}
+.profile .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.profile .facts div{background:var(--panel2);border-radius:14px;padding:10px 12px;min-width:0}
+.profile .facts span{display:block;font-size:11px;color:var(--muted)}
+.profile .facts b{display:block;font:700 16px var(--display);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile .cta{appearance:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 18px;border-radius:999px;background:var(--coral);color:#2a1208;font:600 15px var(--body);text-align:left}
+.profile .cta svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.profile .cta:hover{filter:brightness(1.06)} .profile .cta:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .tt .pb{display:flex;flex-direction:column;align-items:flex-end;line-height:1;min-width:44px;text-align:right}
 .tt .pb small{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.12em;color:rgba(11,19,34,.6)}
 .tt .pb b{font:700 24px var(--display);color:#0b1322;margin-top:3px;white-space:nowrap}
@@ -189,13 +212,13 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <h1>Pitch<span>Lab</span></h1>
       <p class="sub">Test your voice, then train it.</p>
     </div>
+    <button class="micround" id="micBtn" aria-label="Turn on microphone" title="Turn on microphone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button>
   </header>
 
-  <div class="micbar">
+  <div class="micbar" id="micBar" hidden>
     <span class="dot" id="micDot"></span>
     <span id="micLabel">Microphone is off</span>
     <div class="level" aria-hidden="true"><i id="lvl"></i></div>
-    <button class="btn sky" id="micBtn">Turn on microphone</button>
   </div>
   <div class="notice" id="micErr" hidden></div>
 
@@ -203,13 +226,14 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 
   <!-- HOME -->
   <section class="home" id="v-home">
+    <div class="profile" id="profile"></div>
     <h2 class="eyebrow">Tests</h2>
     <div class="tlist">
-      <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span></button>
-      <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><div><h3>Range finder</h3><p>Lowest note, highest note, voice type.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span></button>
-      <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span></button>
-      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><div><h3>Scale match</h3><p>Sing five notes up and down.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span></button>
-      <button class="tile tt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span></button>
+      <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><div><h3>Range finder</h3><p>Lowest note, highest note, voice type.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><div><h3>Scale match</h3><p>Sing five notes up and down.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
     </div>
     <div class="tools">
       <button class="tile tw" data-go="live-pitch"><h3>Live pitch</h3><p>The note you're singing, live.</p>
@@ -1049,7 +1073,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       eng.src = src; eng.stream = stream; // keep the graph referenced
       eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.trail = []; eng.tracker = new PitchTracker(); eng.gate = new VoiceGate(c.sampleRate); eng.lastT = 0;
       eng.breaks = new BreakTracker(); eng.breaks.whistleFloor = REG_CTX.whistleFloor;
-      $('micDot').classList.add('on'); $('micLabel').textContent = 'Listening'; $('micBtn').hidden = true;
+      $('micDot').classList.add('on'); $('micLabel').textContent = 'Listening'; $('micBtn').classList.add('on'); $('micBtn').setAttribute('aria-label', 'Microphone is on'); $('micBtn').title = 'Microphone is on';
       $('tunerHint').textContent = 'Sing or hum any note. The line shows your pitch over the last 6 seconds; dashed lines are the notes of the scale.';
       requestAnimationFrame(loop);
       return true;
@@ -1062,7 +1086,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       return false;
     }
   }
-  $('micBtn').onclick = startMic;
+  $('micBtn').onclick = function () { if (!eng.on) startMic(); };
 
   function loop() {
     if (!eng.on) return;
@@ -1437,11 +1461,43 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     $('rankNote').textContent = 'Range finder ranks by octaves: Bronze from ' + RANGE_OCT[1] + ', Silver ' + RANGE_OCT[2] + ', Gold ' + RANGE_OCT[3] + ', Platinum ' + RANGE_OCT[4] + ', Diamond ' + RANGE_OCT[5] + ', Master ' + RANGE_OCT[6] + ' octaves or more.';
   }
   function octaves(st) { return (st / 12).toFixed(1); }
+  // How far a personal best is from the next rank: { frac: 0..1 through the current rank, text }
+  function nextRank(k, v) {
+    if (v == null) return { frac: 0, text: 'Not tried yet' };
+    var isR = k === 'range', val = isR ? Math.round(v / 12 * 10) / 10 : v, r = isR ? rankForRange(v) : rankFor(v), i = RANKS.indexOf(r);
+    if (i === RANKS.length - 1) return { frac: 1, text: 'Master · top rank reached' };
+    var lo = isR ? RANGE_OCT[i] : r.min, hi = isR ? RANGE_OCT[i + 1] : RANKS[i + 1].min, left = hi - val;
+    var amount = isR ? (Math.round(left * 10) / 10) + (left === 1 ? ' octave' : ' octaves') : left + (left === 1 ? ' point' : ' points');
+    return { frac: clamp01((val - lo) / (hi - lo)), text: r.name + ' · ' + amount + ' to ' + RANKS[i + 1].name };
+  }
+  function voiceTypeFor(U) {
+    var centre = !U.est ? (U.tlo + U.thi) / 2 : (U.lo + U.hi) / 2;
+    return VOICE_TYPES.map(function (v) { return { type: v, d: Math.abs(centre - (v.lo + v.hi) / 2) }; }).sort(function (a, b) { return a.d - b.d; })[0].type;
+  }
+  // The card at the top of the home page: overall rank, voice type and range, and what to do next
+  var SCORED = ['pitch', 'long', 'scale', 'siren'], PB_ROUTE = { pitch: 'pitch-match', range: 'range-finder', long: 'long-tone', scale: 'scale-match', siren: 'siren' };
+  function drawProfile() {
+    var el = $('profile'), U = saved.use, have = SCORED.filter(function (k) { return pbGet(k) != null; }), rangeBest = pbGet('range');
+    var arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
+    var next = ['range'].concat(SCORED).filter(function (k) { return pbGet(k) == null; })[0], cta;
+    if (next) cta = { k: next, text: (have.length || rangeBest != null ? 'Try next: ' : 'Start with ') + PB_NAMES[next] };
+    else { var weak = SCORED.slice().sort(function (a, b) { return pbGet(a) - pbGet(b); })[0]; cta = { k: weak, text: 'Work on your weakest: ' + PB_NAMES[weak] }; }
+    var top;
+    if (have.length) {
+      var avg = Math.round(mean(have.map(pbGet))), r = rankFor(avg);
+      top = rankBanner(r) + '<div><small>Overall rank</small><b>' + r.name + '</b><p>Average of your best scores: <strong>' + avg + '</strong>' + (have.length < SCORED.length ? ' (' + have.length + ' of ' + SCORED.length + ' tests)' : '') + '</p></div>';
+    } else top = '<div><small>Your voice</small><b>Welcome</b><p>' + (rangeBest != null ? 'Take a scored test to get your overall rank.' : 'Find your range first. It sets the notes the other tests use, and tells you your voice type.') + '</p></div>';
+    var facts = U ? '<div class="facts"><div><span>Voice type</span><b style="text-transform:capitalize">' + voiceTypeFor(U).name + '</b></div><div><span>Range</span><b>' + octaves(U.hi - U.lo) + ' oct</b></div><div><span>Notes</span><b>' + noteName(U.lo) + '–' + noteName(U.hi) + '</b></div></div>' : '';
+    el.innerHTML = '<div class="top">' + top + '</div>' + facts + '<button class="cta"><span>' + cta.text + '</span>' + arrow + '</button>';
+    el.querySelector('.cta').onclick = function () { location.hash = PB_ROUTE[cta.k]; window.scrollTo(0, 0); };
+  }
   function drawHomeBests() {
     document.querySelectorAll('.tt[data-go]').forEach(function (b) {
       var k = PB_KEYS[b.dataset.go], v = pbGet(k), el = b.querySelector('.pb b');
       b.querySelector('.pbr').innerHTML = v == null ? '' : rankBanner(k === 'range' ? rankForRange(v) : rankFor(v));
-      if (v == null) { el.textContent = '–'; return; }
+      var pg = nextRank(k, v), bar = b.querySelector('.prog .bar'), lab = b.querySelector('.prog small');
+      bar.hidden = v == null; bar.firstChild.style.width = Math.round(pg.frac * 100) + '%'; lab.textContent = pg.text;
+      if (v == null) { el.textContent = '–'; b.removeAttribute('aria-label'); return; }
       el.textContent = k === 'range' ? octaves(v) : String(v);
       b.setAttribute('aria-label', b.querySelector('h3').textContent + ', personal best ' + (k === 'range' ? octaves(v) + ' octaves' : v + ' out of 100') + ', ' + (k === 'range' ? rankForRange(v) : rankFor(v)).name + ' rank');
     });
@@ -1476,11 +1532,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     if (ex.running && r[1] !== ex.kind) exStop(); // leaving a running test stops it
     if (r[1]) ex.kind = r[1];
     ['home', 'tuner', 'game', 'range', 'ex', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
-    $('backHome').hidden = tab === 'home';
+    $('backHome').hidden = tab === 'home'; $('micBar').hidden = tab === 'home' || tab === 'file';
     if (tab === 'ex') exShow();
     if (tab === 'file') drawFile(); else if (!eng.on) renderIdle();
     if (tab === 'range') showResults();
-    if (tab === 'home') { drawHomeBests(); drawRankList(); } else drawResets();
+    if (tab === 'home') { drawProfile(); drawHomeBests(); drawRankList(); } else drawResets();
   }
   function routeFromHash() { return location.hash.replace(/^#/, ''); }
   document.querySelectorAll('[data-go]').forEach(function (b) {
