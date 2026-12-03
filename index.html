@@ -74,6 +74,12 @@ p{margin:0}
 .nc .s{font-family:var(--mono);font-size:22px}
 .nc .l{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
 .nc.now{border-color:var(--coral)}
+.scalehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.scalehead small{display:block;font:600 11px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.scalehead b{font-family:var(--display);font-weight:700;font-size:22px;margin-right:10px}
+.scalehead span{font-size:14px;color:var(--muted)}
+.scalehead .btn{padding:8px 16px;font-size:14px}
+.scalehead .btn:disabled{opacity:.4;cursor:default}
 .nc.g{border-color:color-mix(in srgb,var(--good) 60%,transparent)}
 .nc.w{border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
 .nc.b{border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
@@ -243,7 +249,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><div><h3>Range finder</h3><p>Lowest note, highest note, voice type.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
-      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><div><h3>Scale match</h3><p>Sing five notes up and down.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><div><h3>Scale match</h3><p>Sing five notes from a new scale each time.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
     </div>
     <div class="tools">
@@ -358,6 +364,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     </div>
     <div class="timer"><i id="exTimer"></i></div>
     <canvas class="trail" id="cEx"></canvas>
+    <div class="scalehead" id="exScaleHead" hidden><div><small>This scale</small><b id="exScaleName"></b><span id="exScaleShape"></span></div><button class="btn ghost" id="exShuffle">Another scale</button></div>
     <div class="cards" id="exCards" hidden></div>
     <div id="exResult" hidden></div>
     <div class="pbreset" data-pb="ex"></div>
@@ -475,6 +482,58 @@ function voiceTypeLikelihood(lo, hi, comfortCentre) {
   return { likely: top.type, fit: top.fitIn >= 0.8 && top.cover >= 0.7 ? 'good' : (span > top.type.hi - top.type.lo + 8 ? 'wide' : 'partial'), possible: alts.map(function (a) { return a.type; }), notes: notes };
 }
 function guessVoiceType(lo, hi) { return voiceTypeLikelihood(lo, hi).likely; }
+
+// Scale match: every run sings five notes from a different scale. A scale is its steps in semitones
+// above the home note, up to the octave. Scales that only differ from major or minor in their top
+// notes (harmonic minor, Dorian, Mixolydian) are only used with the shapes that reach those notes.
+// `w` is how often a scale comes up compared with the others.
+var SCALES = [
+  { id: 'major', w: 3, name: 'major', steps: [0, 2, 4, 5, 7, 9, 11, 12] },
+  { id: 'minor', w: 3, name: 'minor', steps: [0, 2, 3, 5, 7, 8, 10, 12] },
+  { id: 'majpent', w: 3, name: 'major pentatonic', steps: [0, 2, 4, 7, 9, 12] },
+  { id: 'minpent', w: 3, name: 'minor pentatonic', steps: [0, 3, 5, 7, 10, 12] },
+  { id: 'blues', w: 2, name: 'blues', steps: [0, 3, 5, 6, 7, 10, 12] },
+  { id: 'harmonic', w: 2, name: 'harmonic minor', steps: [0, 2, 3, 5, 7, 8, 11, 12], topOnly: true },
+  { id: 'dorian', w: 1, name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10, 12], topOnly: true },
+  { id: 'mixolydian', w: 1, name: 'Mixolydian', steps: [0, 2, 4, 5, 7, 9, 10, 12], topOnly: true }];
+// Shapes: which five notes of the scale, in order. Negative numbers count back from the octave (-1).
+var SCALE_SHAPES = [
+  { id: 'up', name: 'climbing', deg: [0, 1, 2, 3, 4] },
+  { id: 'down', name: 'coming down', deg: [4, 3, 2, 1, 0] },
+  { id: 'hill', name: 'up and back', deg: [0, 1, 2, 1, 0] },
+  { id: 'valley', name: 'down and back', deg: [2, 1, 0, 1, 2] },
+  { id: 'skip', name: 'skipping notes', deg: [0, 2, 4, 2, 0] },
+  { id: 'zigzag', name: 'zigzag', deg: [0, 2, 1, 3, 2] },
+  { id: 'topup', name: 'top half, climbing', deg: [-5, -4, -3, -2, -1], top: true },
+  { id: 'topdown', name: 'top half, coming down', deg: [-1, -2, -3, -4, -5], top: true }];
+function scaleOffsets(scale, shape) { var n = scale.steps.length; return shape.deg.map(function (d) { return scale.steps[d < 0 ? n + d : d]; }); }
+// Pick a scale, a shape and a home note so that all five notes sit between zone.lo and zone.hi
+// (MIDI). `last` is the previous pick: the new one uses a different scale, shape and home note
+// whenever the zone leaves a choice. `rnd` is Math.random unless a test passes its own.
+function pickScale(zone, last, rnd) {
+  rnd = rnd || Math.random; last = last || {};
+  var lo = Math.round(zone.lo), hi = Math.round(zone.hi);
+  if (hi - lo < 7) { var c = (lo + hi) / 2; lo = Math.round(c - 3.5); hi = lo + 7; } // too narrow for any scale: open it to a fifth
+  function any(a) { return a[Math.floor(rnd() * a.length)]; }
+  function prefer(a, f) { var b = a.filter(f); return b.length ? b : a; }
+  var combos = [];
+  SCALES.forEach(function (sc) {
+    SCALE_SHAPES.forEach(function (sh) {
+      if (sc.topOnly && !sh.top) return;
+      var off = scaleOffsets(sc, sh), mn = Math.min.apply(null, off), mx = Math.max.apply(null, off);
+      if (mx - mn <= hi - lo) combos.push({ scale: sc, shape: sh, off: off, rootLo: lo - mn, rootHi: hi - mx });
+    });
+  });
+  var scaleIds = [];
+  SCALES.forEach(function (sc) { if (combos.some(function (c) { return c.scale === sc; })) for (var k = 0; k < sc.w; k++) scaleIds.push(sc.id); });
+  var sid = any(prefer(scaleIds, function (id) { return id !== last.scale; }));
+  var pool = prefer(combos.filter(function (c) { return c.scale.id === sid; }), function (c) { return c.shape.id !== last.shape; });
+  var pick = any(pool), roots = [];
+  for (var r = pick.rootLo; r <= pick.rootHi; r++) roots.push(r);
+  var root = any(prefer(roots, function (r) { return last.root == null || ((r - last.root) % 12 + 12) % 12 !== 0; }));
+  return { scale: pick.scale.id, shape: pick.shape.id, root: root, notes: pick.off.map(function (o) { return root + o; }),
+    label: NOTE_NAMES[((root % 12) + 12) % 12] + ' ' + pick.scale.name, shapeName: pick.shape.name };
+}
 
 
 // ======================= pYIN (probabilistic YIN) + HMM tracking =======================
@@ -1056,7 +1115,7 @@ function scoreSiren(pts) {
   return { score: Math.round(score), lo: lo, hi: hi, breaks: breaks, roughness: Math.round(rough), voiced: voiced, smoothness: Math.round(100 * smooth), continuity: Math.round(100 * cont) };
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+if (typeof module !== 'undefined' && module.exports) module.exports = { SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -1885,10 +1944,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   // zone from the range test when there is one, otherwise a middle default (C3-C4).
   var EX = {
     long: { name: 'Long tone', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score out of 100 is how long you held it (25 seconds gets full marks) and how steady it stayed.' },
-    scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes going up (do re mi fa sol) in the middle of your range. Then sing them back one at a time as each note lights up. Each note gets a score out of 100 and your result is the average, like Pitch match.' },
+    scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes from a scale, and the scale changes every time: major, minor, pentatonic, blues and more, in different shapes and keys, always on notes that fit your voice. Then sing them back one at a time as each note lights up. Each note gets a score out of 100 and your result is the average, like Pitch match.' },
     siren: { name: 'Siren', desc: 'Smooth gliding. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". Your score out of 100 is how smooth the glide was: no wobbles, no gaps, no sudden jumps. Cover at least an octave for full marks.' }
   };
-  var ex = { kind: 'long', running: false, token: 0, phase: 'idle', ps: 0, plen: 1, target: null, ln: null, sir: null };
+  var ex = { kind: 'long', running: false, token: 0, phase: 'idle', ps: 0, plen: 1, target: null, ln: null, sir: null, scale: null, scaleSung: false };
   function exZone() { var u = saved.use; return u ? { lo: u.tlo, hi: Math.max(u.thi, u.tlo + 4), mine: true } : { lo: 48, hi: 60, mine: false }; }
   function exBest(k) { return store.get('pitchlab.ex.' + k); }
   function exPhase(p, len, label) {
@@ -1897,7 +1956,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
   }
   function exShow() {
     var z = exZone();
-    $('exZone').textContent = z.mine ? 'Using the middle of your range, ' + noteName(z.lo) + '–' + noteName(z.hi) : 'Do the range test first to use notes from your own range';
+    if (ex.kind === 'scale') { var sz = scaleZone(); $('exZone').textContent = sz.from === 'range' ? 'Scales inside your range, ' + noteName(sz.lo) + '–' + noteName(sz.hi) : sz.from === 'voice' ? 'Scales for your voice type: ' + sz.vt.name + ' (' + noteName(sz.lo) + '–' + noteName(sz.hi) + ')' : 'Do the range test or choose your voice type on the home page to get scales that fit your voice'; }
+    else $('exZone').textContent = z.mine ? 'Using the middle of your range, ' + noteName(z.lo) + '–' + noteName(z.hi) : 'Do the range test first to use notes from your own range';
     $('exTitle').textContent = EX[ex.kind].name;
     $('exDesc').textContent = EX[ex.kind].desc;
     if (!ex.running) {
@@ -1905,11 +1965,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       $('exBig').textContent = '–'; $('exStart').textContent = 'Start';
       $('exMsg').textContent = best != null ? 'Your personal best: ' + best + ' out of 100. Press start to try to beat it.' : 'Press start.';
       $('exResult').hidden = true; $('exCards').hidden = ex.kind !== 'scale'; exPhase('idle');
-      if (ex.kind === 'scale') exScaleCards(exScaleNotes(), [], -1);
+      if (ex.kind === 'scale') exScaleNew();
     }
+    $('exScaleHead').hidden = ex.kind !== 'scale';
+    $('exShuffle').disabled = ex.running;
   }
   function exStop(msg) {
-    ex.token++; ex.running = false; ex.target = null; exPhase('idle'); $('exStart').textContent = 'Start';
+    ex.token++; ex.running = false; ex.target = null; exPhase('idle'); $('exStart').textContent = 'Start'; $('exShuffle').disabled = false;
     if (msg) $('exMsg').textContent = msg;
   }
   $('exStart').onclick = async function () {
@@ -1918,7 +1980,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       exStop('Stopped.'); return;
     }
     if (!eng.on && !(await startMic())) return;
-    ex.running = true; $('exStart').textContent = ex.kind === 'siren' ? 'Done' : 'Stop'; $('exResult').hidden = true;
+    ex.running = true; $('exStart').textContent = ex.kind === 'siren' ? 'Done' : 'Stop'; $('exResult').hidden = true; $('exShuffle').disabled = true;
     var tok = ++ex.token;
     if (ex.kind === 'long') exLong(tok); else if (ex.kind === 'scale') exScale(tok); else exSiren(tok);
   };
@@ -1966,8 +2028,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     exResult('<div class="final"><div><div class="big">' + sc.score + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(sc.score)) + '</div><div><h3>' + sec.toFixed(1) + ' seconds, ' + steady + '</h3><ul class="tips"><li>Length: ' + sc.duration + '/100. Steadiness: ' + sc.steadiness + '/100.</li><li>Your pitch stayed within about ±' + Math.round(wob) + ' cents (100 cents = one semitone).</li><li>' + tip + tip2 + '</li></ul></div></div>');
   }
 
-  // --- Scale match: do re mi fa sol inside the comfortable zone ---
-  function exScaleNotes() { var z = exZone(), root = z.hi - z.lo >= 7 ? Math.round(z.lo) : Math.round((z.lo + z.hi) / 2) - 3; return [0, 2, 4, 5, 7].map(function (i) { return root + i; }); }
+  // --- Scale match: five notes from a scale that changes every run ---
+  // Where the notes may sit. With a range test: the tested range without its extreme ends, kept inside
+  // the picked voice type when the two overlap enough. Without one: the lower-middle of the voice type
+  // picked on the home page. With neither: a middle octave.
+  function scaleZone() {
+    var u = saved.use, c = chosenVoice();
+    if (u) {
+      var span = u.hi - u.lo, lo = u.lo + Math.max(1, Math.round(span * 0.12)), hi = u.hi - Math.max(1, Math.round(span * 0.15));
+      if (c && Math.min(hi, c.hi - 4) - Math.max(lo, c.lo + 2) >= 10) { lo = Math.max(lo, c.lo + 2); hi = Math.min(hi, c.hi - 4); } // the top of a voice type is hard to hit cleanly
+      if (hi - lo < 7) { lo = u.lo; hi = u.hi; }
+      return { lo: lo, hi: hi, from: 'range' };
+    }
+    if (c) return { lo: c.lo + 3, hi: c.lo + 17, from: 'voice', vt: c };
+    return { lo: 48, hi: 62, from: 'default' };
+  }
+  // The scale on the page. A new one is drawn when the page opens, on "Another scale", and at Start
+  // once the one shown has been sung. The last pick is remembered so the next visit differs too.
+  function exScaleNew() {
+    ex.scale = pickScale(scaleZone(), ex.scale || store.get('pitchlab.scale.last'));
+    ex.scaleSung = false; store.set('pitchlab.scale.last', { scale: ex.scale.scale, shape: ex.scale.shape, root: ex.scale.root });
+    exScaleDraw([], -1);
+  }
+  function exScaleDraw(res, now) {
+    $('exScaleName').textContent = ex.scale.label; $('exScaleShape').textContent = capital(ex.scale.shapeName);
+    exScaleCards(ex.scale.notes, res, now);
+  }
+  $('exShuffle').onclick = function () { if (ex.running || ex.kind !== 'scale') return; $('exResult').hidden = true; $('exBig').textContent = '–'; exPhase('idle'); exScaleNew(); $('exMsg').textContent = 'Press start.'; };
   function exScaleCards(notes, res, now) {
     $('exCards').hidden = false;
     $('exCards').innerHTML = notes.map(function (n, i) {
@@ -1978,8 +2065,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
     }).join('');
   }
   async function exScale(tok) {
-    var notes = exScaleNotes(), res = [], i;
-    exPhase('listen', notes.length * 950); $('exMsg').textContent = 'Listen to the 5 notes.';
+    if (ex.scaleSung || !ex.scale) exScaleNew();
+    var notes = ex.scale.notes, res = [], i;
+    exPhase('listen', notes.length * 950); $('exMsg').textContent = 'Listen to the 5 notes of ' + ex.scale.label + '.';
     for (i = 0; i < notes.length; i++) {
       if (tok !== ex.token) return;
       exScaleCards(notes, res, i); ex.target = notes[i]; $('exBig').textContent = noteName(notes[i]);
@@ -1997,11 +2085,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreLon
       await sleep(250);
     }
     var total = Math.round(mean(res.map(function (r) { return r.score; }))), pbr = pbSet('scale', total);
+    ex.scaleSung = true; // the next start draws a different scale
     exStop(); exPhase('done'); ex.target = null; $('exBig').textContent = total;
     $('exMsg').textContent = 'Score: ' + total + ' out of 100, the average of the 5 notes.';
     var heard = res.filter(function (r) { return !r.none; }), bias = heard.length ? mean(heard.map(function (r) { return r.bias; })) : 0;
     var tips = [];
-    tips.push(total >= 90 ? 'Excellent. Redo the range test now and then so the scale moves with your zone.' : total >= 60 ? 'Good. Each note scores how close you landed (70%) and how steady you held it (30%).' : 'Keep at it. Hum the note quietly first, then open into the vowel.');
+    tips.push(total >= 90 ? 'Excellent. Press start for a different scale, and redo the range test now and then so the scales move with your voice.' : total >= 60 ? 'Good. Each note scores how close you landed (70%) and how steady you held it (30%).' : 'Keep at it. Hum the note quietly first, then open into the vowel.');
     if (heard.length && Math.abs(bias) >= 20) tips.push('You tend to land ' + (bias > 0 ? 'sharp (a bit high)' : 'flat (a bit low)') + ', by about ' + Math.round(Math.abs(bias)) + ' cents.');
     exResult('<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(total)) + '</div><div><h3>' + (total >= 90 ? 'Spot-on scale' : total >= 60 ? 'Nice work' : 'Warming up') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
   }
