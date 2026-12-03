@@ -147,6 +147,41 @@ ul.tips{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:
 .toneslider i{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--fg);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--fg)}
 .tonescale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
 .profile .facts .wide{grid-column:1/-1}
+/* note transition */
+#ntPhase{scroll-margin-top:14px} #ntMsg{min-height:4.5em}
+.target.two{font-size:clamp(30px,8.6vw,52px);white-space:nowrap}
+.target.two span{color:var(--muted)} .target.two span.on{color:var(--fg)}
+.target.two i{font-style:normal;font-weight:600;color:var(--muted);margin:0 .14em}
+.nc .k{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.cards.three .nc .n{white-space:nowrap}
+.nc.bonus{border-style:dashed;border-color:var(--line)}
+.nc.bonus.g{border-color:color-mix(in srgb,var(--good) 60%,transparent)} .nc.bonus.w{border-color:color-mix(in srgb,var(--warn) 60%,transparent)} .nc.bonus.b{border-color:color-mix(in srgb,var(--bad) 50%,transparent)} .nc.bonus.now{border-color:var(--coral)}
+.ntlist{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.ntitem{background:var(--bg);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ntitem .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ntitem .head small{display:block;font:600 11px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.ntitem .head b{font:700 17px var(--display)}
+.ntitem .head .sc{font:500 24px var(--mono);white-space:nowrap}
+.ntitem .head .sc.g{color:var(--good)} .ntitem .head .sc.w{color:var(--warn)} .ntitem .head .sc.b{color:var(--bad)}
+.ntplot{width:100%;height:150px;display:block;border-radius:10px;background:var(--panel)}
+.ntm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ntm div{background:var(--panel);border-radius:10px;padding:8px 10px;min-width:0}
+.ntm span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntm b{display:block;font:500 15px var(--mono);white-space:nowrap}
+.ntm i{display:block;height:4px;border-radius:99px;background:var(--panel2);margin-top:6px;overflow:hidden}
+.ntm i em{display:block;height:100%;border-radius:99px}
+.ntitem p{font-size:13px;color:var(--muted)}
+.ntkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.ntkey i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+/* exercises on the home page (practice, not ranked) */
+.xlist{display:grid;gap:8px}
+.xt{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--fg)}
+.xt .ico{width:46px;height:46px;border-radius:12px;padding:10px;background:color-mix(in srgb,var(--s4) 16%,transparent);color:var(--s4)}
+.xt h3{font-size:17px;font-weight:700;line-height:1.1}
+.xt p{margin:2px 0 0;font:500 13px/1.3 var(--body);color:var(--muted)}
+.xt .pb{display:flex;flex-direction:column;align-items:flex-end;line-height:1;min-width:44px;text-align:right}
+.xt .pb small{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.xt .pb b{font:700 24px var(--display);margin-top:3px;white-space:nowrap}
 footer{color:var(--muted);font-size:12px;line-height:1.6}
 /* home page (Spectrum: each test a colour band, low to high) */
 .home{display:flex;flex-direction:column;gap:12px}
@@ -213,7 +248,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt .pb b{font:700 24px var(--display);color:#0b1322;margin-top:3px;white-space:nowrap}
 .tt .pb b i{font-style:normal;font-size:12px;font-weight:600;margin-left:2px}
 .tt:nth-child(1){background:var(--s1)} .tt:nth-child(2){background:var(--s2)} .tt:nth-child(3){background:var(--s3)} .tt:nth-child(4){background:var(--s4)} .tt:nth-child(5){background:var(--s5)} .tt:nth-child(6){background:var(--s6)}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tw{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:170px;min-width:0}
 .tw h3{font-size:17px;font-weight:700}
 .tw p{margin:0;font-size:13px;line-height:1.35;color:var(--muted)}
@@ -263,9 +298,14 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h5v-5h5v-5h5v-5h5v-5h4"/></svg></span><div><h3>Scale match</h3><p>Sing five notes from a new scale each time.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
-      <button class="tile tt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="note-transition"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="23" r="3.5" fill="currentColor"/><circle cx="25" cy="9" r="3.5" fill="currentColor"/><path d="M11.5 22.5c6.5-.5 2.5-13 9-13.5"/></svg></span><div><h3>Note transition</h3><p>Jump and slide cleanly between notes.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="tone-quality"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="3" fill="currentColor"/><path d="M15 10a8.5 8.5 0 0 1 0 12"/><path d="M20 6a14 14 0 0 1 0 20"/><path d="M25 2.5a19 19 0 0 1 0 27" opacity=".45"/></svg></span><div><h3>Tone quality</h3><p>How clear and ringing you sound.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
     </div>
+    <h2 class="eyebrow">Exercises</h2>
+    <div class="xlist">
+      <button class="tile xt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high and back.</p></div><span class="pb"><small>Best</small><b>–</b></span></button>
+    </div>
+    <h2 class="eyebrow">Tools</h2>
     <div class="tools">
       <button class="tile tw" data-go="live-pitch"><h3>Live pitch</h3><p>The note you're singing, live.</p>
         <svg class="dial" viewBox="0 0 86 46" aria-hidden="true" style="fill:none;stroke-linecap:round;stroke-width:7"><defs><linearGradient id="dialG"><stop offset="0" stop-color="#ff5d73"/><stop offset="1" stop-color="#3ddc97"/></linearGradient></defs><path d="M7 42a36 36 0 0 1 72 0" stroke="var(--line)"/><path d="M7 42a36 36 0 0 1 72 0" stroke="url(#dialG)" stroke-dasharray="70 200"/></svg></button>
@@ -407,6 +447,29 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     <div class="pbreset" data-pb="tone"></div>
   </section>
 
+  <!-- NOTE TRANSITION -->
+  <section class="card" id="v-trans" hidden>
+    <div class="row between">
+      <h2>Note transition</h2>
+      <span class="muted" style="font-size:13px">3 jumps · 2 slides · bonus round</span>
+    </div>
+    <p class="muted" style="font-size:14px">How cleanly you move from one note to the next. In a jump you hold the first note, then go straight to the second: it scores how fast you land within 25 cents, how far you shoot past, and how fast the note settles. In a slide you glide evenly from one note to the other. The bonus round jumps across the break between your chest and head voice and adds up to 5 points if your voice does not crack.</p>
+    <p class="muted" id="ntZone" style="font-size:13px;margin:0"></p>
+    <div class="stage">
+      <div>
+        <div class="phase" id="ntPhase">Ready</div>
+        <div class="target two" id="ntTarget">–</div>
+        <p class="muted" id="ntMsg">Press start.</p>
+      </div>
+      <div class="row"><button class="btn" id="ntStart">Start</button></div>
+    </div>
+    <div class="timer"><i id="ntTimer"></i></div>
+    <canvas class="trail" id="cTrans"></canvas>
+    <div class="cards three" id="ntCards"></div>
+    <div id="ntFinal" hidden></div>
+    <div class="pbreset" data-pb="trans"></div>
+  </section>
+
   <!-- ANALYZE A CLIP -->
   <section class="card" id="v-file" hidden>
     <div class="row between"><h2>Analyze a recording</h2></div>
@@ -418,7 +481,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   </section>
 
   <footer>
-    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). A voice gate ignores steady background sound such as a car engine, fan or hum: it learns the background level and only shows a pitch when sound in the voice range (250-4000 Hz) rises above it and repeats at that pitch, as a human voice does even on the lowest notes. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play. Tone quality: each reading of a held note is resampled so every vocal-fold cycle has the same length (so vibrato does not blur it), then measured for how much of the sound repeats from cycle to cycle (clarity), the strongest overtone in 2-4 kHz against the strongest below 2 kHz (ring, with the hiss between overtones subtracted) and changes in loudness (steadiness). Microphones colour the sound, so treat that score as a guide. Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0).
+    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). A voice gate ignores steady background sound such as a car engine, fan or hum: it learns the background level and only shows a pitch when sound in the voice range (250-4000 Hz) rises above it and repeats at that pitch, as a human voice does even on the lowest notes. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play. Tone quality: each reading of a held note is resampled so every vocal-fold cycle has the same length (so vibrato does not blur it), then measured for how much of the sound repeats from cycle to cycle (clarity), the strongest overtone in 2-4 kHz against the strongest below 2 kHz (ring, with the hiss between overtones subtracted) and changes in loudness (steadiness). Microphones colour the sound, so treat that score as a guide. Note transition: a jump is timed from the moment your voice moves 50 cents away from the first note until it comes within 25 cents of the second; the detector needs about 50 ms to follow even an instant jump, and full marks start well above that. A crack is counted when the pitch suddenly flips by 1.5 semitones or more, or the sound cuts out for a moment, where neither was asked for. Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0).
   </footer>
 </div>
 
@@ -1152,6 +1215,267 @@ function scoreSiren(pts) {
   return { score: Math.round(score), lo: lo, hi: hi, breaks: breaks, roughness: Math.round(rough), voiced: voiced, smoothness: Math.round(100 * smooth), continuity: Math.round(100 * cont) };
 }
 
+// ======================= Note transitions (jumps, slides, the break) =======================
+// How cleanly the voice moves from one note to another. Each item is sung as: hold note a, then
+// move to note b and hold it. samples: [{t (ms), m (MIDI or null)}] for the whole item.
+//  scoreJump   a leap (third, fifth, octave): how fast the voice lands within 25 cents of b, how far
+//              it shoots past, and how fast the note settles
+//  scoreSlide  a glide from a to b: how even and smooth the line is, and where it ends
+//  scoreBreak  a jump across the chest/head break: does the voice crack (flip or cut out)
+// The reference may be sung an octave away: both notes are moved by the same number of octaves.
+var INTERVAL_NAMES = { 1: 'semitone', 2: 'whole tone', 3: 'minor third', 4: 'major third', 5: 'fourth', 6: 'tritone', 7: 'fifth', 8: 'minor sixth', 9: 'major sixth', 10: 'minor seventh', 11: 'major seventh', 12: 'octave' };
+function intervalName(st) { return INTERVAL_NAMES[Math.abs(Math.round(st))] || Math.abs(Math.round(st)) + ' semitones'; }
+// Voiced readings only, each replaced by the median of itself and its neighbours (drops one-frame
+// glitches but keeps the edge of a jump sharp). `raw` keeps the untouched reading.
+function _trSeries(samples) {
+  var v = samples.filter(function (s) { return s.m != null; });
+  return v.map(function (s, i) {
+    var ok = i > 0 && i < v.length - 1 && v[i + 1].t - v[i - 1].t < 90;
+    return { t: s.t, m: ok ? median([v[i - 1].m, s.m, v[i + 1].m]) : s.m, raw: s.m };
+  });
+}
+// Octaves (in semitones) to move the two reference notes so they sit where the singer sang.
+function transOctave(samples, a, b) {
+  var v = samples.filter(function (s) { return s.m != null; }).map(function (s) { return s.m; });
+  if (v.length < 8) return 0;
+  var lo = Math.min(a, b), hi = Math.max(a, b), best = 0, bd = Infinity;
+  [0, -12, 12, -24, 24].forEach(function (k) {
+    var d = mean(v.map(function (m) { return m < lo + k ? lo + k - m : m > hi + k ? m - hi - k : 0; })) + Math.abs(k) * 0.002;
+    if (d < bd - 1e-9) { bd = d; best = k; }
+  });
+  return best;
+}
+// Share of the time between t0 and t1 that had a voice.
+function _trVoiced(samples, t0, t1) {
+  var n = 0, v = 0;
+  samples.forEach(function (s) { if (s.t > t0 && s.t < t1) { n++; if (s.m != null) v++; } });
+  return n ? v / n : 1;
+}
+// Where a line through (ta, ua) and (tb, ub) crosses level u.
+function _trCross(ta, ua, tb, ub, u) { return ub === ua ? tb : ta + (u - ua) / (ub - ua) * (tb - ta); }
+
+// One jump. Marks, each 0..1:
+//  L landing   time from leaving the first note (50 cents away from where it was held) to reaching
+//              25 cents short of the second. Full marks up to 160 ms + 8 ms per semitone (the detector
+//              itself needs about 50 ms to follow a jump), none 400 ms later.
+//  O overshoot how far past the second note the voice went in the 0.7 s after landing: up to 25
+//              cents is free, 125 cents or more scores nothing.
+//  S settling  time from landing until the note stays within 25 cents for 0.4 s (on a line smoothed
+//              over about 0.12 s, so vibrato is not punished): up to 120 ms is free, 1 s scores nothing.
+// Score = 40% landing + 30% overshoot + 30% settling. A voice that comes to rest between 25 and 50
+// cents off is measured against a 50 cent band instead and loses up to 40% of the score, more the
+// further off it rests; one that never gets within 50 cents is a miss.
+function scoreJump(samples, a, b, opt) {
+  opt = opt || {};
+  var s = _trSeries(samples);
+  if (s.length < 12) return { kind: 'jump', none: true, score: 0, verdict: 'not heard' };
+  var k = transOctave(samples, a, b), A = a + k, B = b + k, dir = B > A ? 1 : -1, iv = Math.abs(B - A), i, j;
+  var u = s.map(function (p) { return dir * (p.m - B); });   // semitones past the second note (negative: not there yet)
+  var out = { kind: 'jump', a: a, b: b, A: A, B: B, octave: k, dir: dir, score: 0 };
+  // the first note must be there first: about 0.1 s of readings on its side of the jump
+  var seen = 0, iStart = -1;
+  for (i = 0; i < s.length; i++) if (u[i] <= -iv / 2 && ++seen >= 5) { iStart = i; break; }
+  if (iStart < 0) { out.noStart = true; out.verdict = 'first note missing'; return out; }
+  var tail = s.filter(function (p) { return p.t >= s[s.length - 1].t - 500; }).map(function (p) { return (p.m - B) * 100; });
+  out.endErr = Math.round(median(tail));   // where the voice ended, in cents (+ sharp, - flat)
+  var first = [];
+  for (i = 0; i < s.length && s[i].t <= s[0].t + 600; i++) if (u[i] <= -iv / 2) first.push(u[i]);
+  var thr = Math.min((first.length ? median(first) : -iv) + 0.5, -iv / 2);   // 50 cents away from where the first note was held
+  var measure = function (band) {
+    var iL = -1, q, r, n, ok;
+    for (q = iStart + 1; q < s.length && iL < 0; q++) {
+      if (u[q] < -band) continue;
+      n = 0; ok = 0;   // really arriving, not a stray reading: the voice has left the first note
+      for (r = q; r < s.length && s[r].t <= s[q].t + 120; r++) { n++; if (u[r] > -iv / 2) ok++; }
+      if (ok >= n / 2) iL = q;
+    }
+    if (iL < 0) return null;
+    var M = { band: band };
+    M.tLand = iL > 0 && s[iL].t - s[iL - 1].t < 70 && u[iL - 1] < -band ? _trCross(s[iL - 1].t, u[iL - 1], s[iL].t, u[iL], -band) : s[iL].t;
+    for (q = iL - 1; q > 0; q--) if (u[q] <= thr) break;
+    M.tLeave = Math.min(M.tLand, q + 1 <= iL && s[q + 1].t - s[q].t < 70 && u[q + 1] > thr && u[q] <= thr ? _trCross(s[q].t, u[q], s[q + 1].t, u[q + 1], thr) : s[q].t);
+    M.landMs = M.tLand - M.tLeave; M.over = 0;
+    for (q = iL; q < s.length && s[q].t <= M.tLand + 700; q++) if (u[q] * 100 > M.over) M.over = u[q] * 100;
+    // settling: the first moment from which the smoothed line stays inside the band for 0.4 s
+    var sm = [];
+    for (q = iL; q < s.length; q++) {
+      var sum = 0; n = 0;
+      for (r = q; r >= iL && s[r].t >= s[q].t - 60; r--) { sum += s[r].m; n++; }
+      for (r = q + 1; r < s.length && s[r].t <= s[q].t + 60; r++) { sum += s[r].m; n++; }
+      sm.push(Math.abs(sum / n - B) <= band);
+    }
+    M.settleMs = null; M.tSettle = null;
+    for (q = iL; q < s.length && M.settleMs == null; q++) {
+      if (!sm[q - iL]) continue;
+      var run = true, lastT = s[q].t;
+      for (r = q + 1; r < s.length && s[r].t <= s[q].t + 400; r++) {
+        if (!sm[r - iL] || s[r].t - lastT > 120) { run = false; break; }
+        lastT = s[r].t;
+      }
+      if (run && lastT >= s[q].t + 330) { M.tSettle = Math.max(M.tLand, s[q].t); M.settleMs = M.tSettle - M.tLand; }
+    }
+    return M;
+  };
+  var band = opt.band || 0.25, M = measure(band), relaxed = false;
+  // resting a little off the note (not wobbling around it): judge the move against the wider band
+  if (band < 0.5 && (!M || (M.settleMs == null && Math.abs(out.endErr) > 25))) { var M2 = measure(0.5); if (M2) { M = M2; relaxed = true; } }
+  if (!M) {
+    out.missed = true; out.verdict = 'missed';
+    out.score = Math.round(25 * clamp01(1 - (Math.abs(out.endErr) - 50) / 150));
+    return out;
+  }
+  var fullL = 160 + 8 * iv;
+  var L = clamp01(1 - (M.landMs - fullL) / 400), O = clamp01(1 - (M.over - 25) / 100), S = M.settleMs == null ? 0 : clamp01(1 - (M.settleMs - 120) / 880);
+  var gap = M.landMs > 250 && _trVoiced(samples, M.tLeave, M.tLand) < 0.4;   // the voice stopped between the notes
+  var acc = relaxed ? 1 - 0.4 * clamp01((Math.abs(out.endErr) - 25) / 25) : 1;
+  out.score = Math.round(100 * (0.4 * L + 0.3 * O + 0.3 * S) * acc);
+  out.landMs = Math.round(M.landMs); out.over = Math.round(M.over); out.settleMs = M.settleMs == null ? null : Math.round(M.settleMs);
+  out.L = L; out.O = O; out.S = S; out.acc = acc; out.tLeave = M.tLeave; out.tLand = M.tLand; out.tSettle = M.tSettle; out.relaxed = relaxed; out.gap = gap; out.band = M.band;
+  var worst = Math.min(L, O, S);
+  out.verdict = worst >= 0.75 ? (acc < 0.9 ? (out.endErr > 0 ? 'landed sharp' : 'landed flat') : 'clean')
+    : worst === L ? (gap ? 'gap between notes' : dir > 0 ? 'scooped' : 'slow slide down')
+    : worst === O ? 'overshot' : 'wobbled';
+  return out;
+}
+
+// One slide (glide) from a to b. The travel runs from the moment the voice leaves the first note
+// (half a semitone) until it is within half a semitone of the second.
+//  pace       a slide takes time: under 0.25 s it was a jump (no marks), 0.9 s or more is full
+//  evenness   how close the line stays to a straight ramp between the two notes (an eased S-shape
+//             is fine, a staircase or "wait, then leap" is not)
+//  direction  the largest step back against the direction of the slide
+//  smoothness how far the readings sit from their own quarter-second average (shake), in cents
+//  no gaps    share of the travel with a voice; each sudden leap of 1.5 semitones takes 35% off
+// Glide = pace x (60% evenness + 40% direction) x smoothness (a fully shaky line keeps 40%) x no gaps.
+// Score = 70% glide + 20% where it ends (within 25 cents) + 10% where it starts; the last two count
+// in full only for a real slide (30% of them is left when the voice jumped instead).
+function scoreSlide(samples, a, b) {
+  var s = _trSeries(samples);
+  if (s.length < 20) return { kind: 'slide', none: true, score: 0, verdict: 'not heard' };
+  var k = transOctave(samples, a, b), A = a + k, B = b + k, dir = B > A ? 1 : -1, iv = Math.abs(B - A), i, j;
+  var p = s.map(function (q) { return (q.m - A) / (B - A); });   // 0 on the first note, 1 on the second
+  var e = 0.5 / iv, out = { kind: 'slide', a: a, b: b, A: A, B: B, octave: k, dir: dir, score: 0 };
+  var seen = 0, iStart = -1;
+  for (i = 0; i < s.length; i++) if (p[i] <= 0.5 && ++seen >= 5) { iStart = i; break; }
+  if (iStart < 0) { out.noStart = true; out.verdict = 'first note missing'; return out; }
+  var iA = -1;
+  for (i = iStart + 1; i < s.length && iA < 0; i++) {
+    if (p[i] < 1 - e) continue;
+    var n = 0, ok = 0;
+    for (j = i; j < s.length && s[j].t <= s[i].t + 120; j++) { n++; if (p[j] > 0.5) ok++; }
+    if (ok >= n / 2) iA = i;
+  }
+  var t0 = s[0].t, first = [];
+  for (i = 0; i < s.length && s[i].t <= t0 + 600; i++) if (p[i] <= 0.5) first.push(p[i]);
+  var hold = first.length ? median(first) : 0;
+  out.startErr = Math.round(hold * (B - A) * 100);
+  if (iA < 0) {
+    var reach = 0; for (i = iStart; i < s.length; i++) if (p[i] > reach) reach = p[i];
+    out.short = true; out.reach = clamp01(reach); out.verdict = 'stopped short'; out.score = Math.round(30 * clamp01(reach));
+    return out;
+  }
+  var tArr = iA > 0 && s[iA].t - s[iA - 1].t < 70 && p[iA - 1] < 1 - e ? _trCross(s[iA - 1].t, p[iA - 1], s[iA].t, p[iA], 1 - e) : s[iA].t;
+  var thr = Math.min(hold + e, 0.4);
+  for (j = iA - 1; j > 0; j--) if (p[j] <= thr) break;
+  var tLeave = s[j + 1].t - s[j].t < 70 && p[j + 1] > thr && p[j] <= thr ? _trCross(s[j].t, p[j], s[j + 1].t, p[j + 1], thr) : s[j].t;
+  tLeave = Math.min(tLeave, tArr);
+  var dur = tArr - tLeave, tr = [], idx = [];
+  for (i = 0; i < s.length; i++) if (s[i].t >= tLeave && s[i].t <= tArr) { tr.push(s[i]); idx.push(i); }
+  var dev = 0.25, setback = 0, rough = 0, breaks = 0, top = -Infinity, lastBreak = -1e9;
+  if (tr.length >= 3 && dur > 0) {
+    var ds = [], rs = [];
+    tr.forEach(function (q, n) {
+      var pq = p[idx[n]], ideal = thr + (1 - e - thr) * (q.t - tLeave) / dur;
+      ds.push(Math.abs(pq - ideal));
+      if (pq > top) top = pq; else if (top - pq > setback) setback = top - pq;
+      var w = []; for (var r = Math.max(0, n - 4); r <= Math.min(tr.length - 1, n + 4); r++) w.push(tr[r].m);
+      if (n >= 4 && n < tr.length - 4) rs.push(Math.abs(q.m - mean(w)) * 100);
+      if (n > 0 && q.t - tr[n - 1].t < 50 && Math.abs(q.raw - tr[n - 1].raw) > 1.5 && q.t - lastBreak > 150) { breaks++; lastBreak = q.t; }
+    });
+    dev = mean(ds); rough = rs.length ? mean(rs) : 0;
+  }
+  var vf = _trVoiced(samples, tLeave, tArr);
+  var pace = clamp01((dur - 250) / 650), even = clamp01(1 - (dev - 0.08) / 0.14), mono = clamp01(1 - (setback * iv - 0.3) / 1.2);
+  var smooth = clamp01(1 - (rough - 6) / 30), cont = clamp01((vf - 0.6) / 0.3);
+  var glide = pace * (0.6 * even + 0.4 * mono) * (0.4 + 0.6 * smooth) * cont * (1 - Math.min(0.7, 0.35 * breaks));
+  var after = s.filter(function (q) { return q.t >= tArr + 150 && q.t <= tArr + 900; });
+  if (after.length < 5) after = s.filter(function (q) { return q.t >= tArr; });
+  var endErr = (median(after.map(function (q) { return q.m; })) - B) * 100;
+  var end = clamp01(1 - (Math.abs(endErr) - 25) / 75), start = clamp01(1 - (Math.abs(out.startErr) - 30) / 90);
+  out.score = Math.round(100 * (0.7 * glide + (0.2 * end + 0.1 * start) * (0.3 + 0.7 * pace)));
+  out.durMs = Math.round(dur); out.pace = pace; out.even = even; out.mono = mono; out.smooth = smooth; out.cont = cont; out.breaks = breaks;
+  out.rough = Math.round(rough); out.endErr = Math.round(endErr); out.end = end; out.start = start; out.glide = glide; out.tLeave = tLeave; out.tLand = tArr;
+  out.verdict = pace < 0.5 ? 'jumped' : breaks ? 'sudden jump' : cont < 0.6 ? 'gaps' : even < 0.6 ? 'uneven' : mono < 0.6 ? 'went back' : smooth < 0.6 ? 'shaky'
+    : end < 0.6 ? (endErr > 0 ? 'ended sharp' : 'ended flat') : 'smooth';
+  return out;
+}
+
+// Bonus round: a jump from chest voice up across the break into head voice. A crack is the voice
+// doing something nobody asked for: a sudden flip of 1.5 semitones or more away from the note
+// (outside the jump itself, or a yodel-like leap far past the top note), or the sound cutting out
+// for 0.1 to 0.6 s in the middle of a note or for most of the way up. Each crack takes 40 off 100;
+// a shaky top note (over 45 cents of spread) or one that ends more than 50 cents off takes 15 each,
+// and a top note held for under half a second takes 40. Reaching within a semitone of the top note
+// counts as crossing. The bonus is up to 5 points on top of the test score.
+function scoreBreak(samples, a, b) {
+  var J = scoreJump(samples, a, b, { band: 1 });
+  var out = { kind: 'break', a: a, b: b, A: J.A, B: J.B, octave: J.octave, dir: J.dir, score: 0, bonus: 0, cracks: [] };
+  if (J.none) { out.none = true; out.verdict = 'not heard'; return out; }
+  if (J.noStart) { out.noStart = true; out.verdict = 'low note missing'; return out; }
+  if (J.missed) { out.missed = true; out.verdict = 'did not cross'; out.endErr = J.endErr; return out; }
+  var r = samples.filter(function (s) { return s.m != null; }), cracks = [];
+  var add = function (t, type) { if (!cracks.length || t - cracks[cracks.length - 1].t > 200) cracks.push({ t: t, type: type }); };
+  for (var i = 1; i < r.length; i++) {
+    var dt = r[i].t - r[i - 1].t, d = Math.abs(r[i].m - r[i - 1].m);
+    if (r[i].t > J.tLeave - 40 && r[i - 1].t < J.tLand + 40) continue;   // the jump itself
+    if (d > 1.5 && dt < 130) add(r[i].t, 'flip');
+    else if (dt >= 100 && dt <= 600) add(r[i - 1].t, 'cut');
+  }
+  if (J.gap) add(J.tLeave, 'cut');
+  if (J.over > 150) add(J.tLand, 'flip');
+  cracks.sort(function (x, y) { return x.t - y.t; });
+  var held = r.filter(function (s) { return s.t >= J.tLand + 250 && Math.abs(s.m - J.B) < 1.5; }).map(function (s) { return s.m * 100; });
+  var spread = held.length > 8 ? stdev(held) : 0, unsteady = spread > 45, off = Math.abs(J.endErr) > 50, brief = held.length < 12;
+  out.cracks = cracks; out.spread = Math.round(spread); out.unsteady = unsteady; out.off = off; out.brief = brief; out.endErr = J.endErr;
+  out.tLeave = J.tLeave; out.tLand = J.tLand; out.landMs = J.landMs;
+  out.score = Math.max(0, 100 - 40 * cracks.length - (unsteady ? 15 : 0) - (off ? 15 : 0) - (brief ? 40 : 0));
+  out.bonus = Math.round(out.score / 20);
+  out.verdict = cracks.length ? (cracks.length === 1 ? 'one crack' : cracks.length + ' cracks') : brief ? 'top note too short' : unsteady ? 'shaky top note' : off ? (J.endErr > 0 ? 'no crack, sharp' : 'no crack, flat') : 'no crack';
+  return out;
+}
+
+// Where the voice usually flips from chest to head voice (falsetto for men), by voice type (MIDI).
+var BREAK_NOTES = { bass: 62, baritone: 64, tenor: 66, countertenor: 66, contralto: 65, 'mezzo-soprano': 67, soprano: 69 };
+// The notes of one run: three jumps (a third, a fifth, an octave), two slides (a fifth and an octave,
+// one up and one down) and the bonus jump across the break. zone {lo, hi}: where the notes may sit
+// (MIDI). brk: the break note; top: the highest note the singer has, if known. `last` is the previous
+// run's picks, so the next run starts its items on other notes whenever there is room.
+function pickTransitions(zone, brk, top, last, rnd) {
+  rnd = rnd || Math.random; last = last || [];
+  var lo = Math.round(zone.lo), hi = Math.round(zone.hi);
+  if (hi - lo < 7) { var c = (lo + hi) / 2; lo = Math.round(c - 3.5); hi = lo + 7; }   // too narrow: open it to a fifth
+  var span = hi - lo, items = [];
+  var fitIv = function (iv) { while (iv > span) iv = iv > 9 ? 9 : iv - 1; return iv; };
+  var place = function (kind, iv, up) {
+    iv = fitIv(iv);
+    var prev = last[items.length], low, tries = 0;
+    do { low = lo + Math.floor(rnd() * (span - iv + 1)); } while (prev && ++tries < 6 && (up ? low : low + iv) === prev.a);
+    items.push({ kind: kind, a: up ? low : low + iv, b: up ? low + iv : low, name: intervalName(iv) + (up ? ' up' : ' down') });
+  };
+  // jumps: never all in the same direction
+  var ups = [rnd() < 0.5, rnd() < 0.5, rnd() < 0.5];
+  if (ups[0] === ups[1] && ups[1] === ups[2]) ups[Math.floor(rnd() * 3)] = !ups[0];
+  place('jump', rnd() < 0.5 ? 4 : 3, ups[0]); place('jump', 7, ups[1]); place('jump', 12, ups[2]);
+  var firstUp = rnd() < 0.5, bigFirst = rnd() < 0.5;
+  place('slide', bigFirst ? 12 : 7, firstUp); place('slide', bigFirst ? 7 : 12, !firstUp);
+  // the bonus: from a fourth below the break to a minor third above it, kept under the singer's top note
+  var bb = brk + 3;
+  if (top != null && bb > top - 1) bb = Math.max(brk + 1, top - 1);
+  if (top != null && bb > top) bb = top;
+  items.push({ kind: 'break', a: bb - 7, b: bb, name: 'across the break', brk: brk });
+  return items;
+}
+
 // ======================= Tone quality (timbre) =======================
 // Measures HOW a held "ah" sounds, not which note it is. toneFrame() takes one reading from the
 // newest 8 vocal-fold cycles; toneNote() sums up the readings of one held note; scoreTone() turns
@@ -1339,7 +1663,7 @@ function toneWords(p) {
   return [colour, body, texture];
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJump: scoreJump, scoreSlide: scoreSlide, scoreBreak: scoreBreak, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, BREAK_NOTES: BREAK_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -1554,11 +1878,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
   // Each card on the home page opens a view; the address (#pitch-match etc.) follows it so the
   // phone's back button returns home.
   var ROUTES = { 'live-pitch': ['tuner'], 'pitch-match': ['game'], 'range-finder': ['range'], 'long-tone': ['ex', 'long'],
-    'scale-match': ['ex', 'scale'], 'siren': ['ex', 'siren'], 'tone-quality': ['tone'], 'analyze-clip': ['file'] };
+    'scale-match': ['ex', 'scale'], 'siren': ['ex', 'siren'], 'note-transition': ['trans'], 'tone-quality': ['tone'], 'analyze-clip': ['file'] };
   var tab = 'home';
   // ---------- personal bests (shown on the home page cards) ----------
-  // pitch, long, scale, siren, tone: score out of 100. range: widest range in semitones (shown as octaves).
-  var PB_KEYS = { 'pitch-match': 'pitch', 'range-finder': 'range', 'long-tone': 'long', 'scale-match': 'scale', 'siren': 'siren', 'tone-quality': 'tone' };
+  // pitch, long, scale, trans, tone: score out of 100. range: widest range in semitones (shown as octaves).
+  // siren is an exercise now: it keeps its own best score, without a rank.
+  var PB_KEYS = { 'pitch-match': 'pitch', 'range-finder': 'range', 'long-tone': 'long', 'scale-match': 'scale', 'note-transition': 'trans', 'tone-quality': 'tone' };
   function pbAll() {
     var pb = store.get('pitchlab.pb') || {};
     // carry over bests saved before scores existed
@@ -1705,7 +2030,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
     return VOICE_TYPES.map(function (v) { return { type: v, d: Math.abs(centre - (v.lo + v.hi) / 2) }; }).sort(function (a, b) { return a.d - b.d; })[0].type;
   }
   // The card at the top of the home page: overall rank, voice type and range, and what to do next
-  var SCORED = ['pitch', 'long', 'scale', 'siren', 'tone'], PB_ROUTE = { pitch: 'pitch-match', range: 'range-finder', long: 'long-tone', scale: 'scale-match', siren: 'siren', tone: 'tone-quality' };
+  // (the tests that count toward the overall rank; Siren became an exercise and no longer counts)
+  var SCORED = ['pitch', 'long', 'scale', 'trans', 'tone'], PB_ROUTE = { pitch: 'pitch-match', range: 'range-finder', long: 'long-tone', scale: 'scale-match', trans: 'note-transition', siren: 'siren', tone: 'tone-quality' };
   function drawProfile() {
     var el = $('profile'), U = saved.use, have = SCORED.filter(function (k) { return pbGet(k) != null; }), rangeBest = pbGet('range');
     var arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
@@ -1744,9 +2070,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
       el.textContent = k === 'range' ? octaves(v) : String(v);
       b.setAttribute('aria-label', b.querySelector('h3').textContent + ', personal best ' + (k === 'range' ? octaves(v) + ' octaves' : v + ' out of 100') + ', ' + (k === 'range' ? rankForRange(v) : rankFor(v)).name + ' rank');
     });
+    // exercises: best score only, no rank
+    document.querySelectorAll('.xt[data-go]').forEach(function (b) {
+      var v = pbGet(b.dataset.go);
+      b.querySelector('.pb b').textContent = v == null ? '–' : String(v);
+      if (v == null) b.removeAttribute('aria-label'); else b.setAttribute('aria-label', b.querySelector('h3').textContent + ' exercise, best score ' + v + ' out of 100');
+    });
   }
   // "Reset personal best" at the bottom of each test page, with an are-you-sure step
-  var PB_NAMES = { pitch: 'Pitch match', range: 'Range finder', long: 'Long tone', scale: 'Scale match', siren: 'Siren', tone: 'Tone quality' };
+  var PB_NAMES = { pitch: 'Pitch match', range: 'Range finder', long: 'Long tone', scale: 'Scale match', trans: 'Note transition', siren: 'Siren', tone: 'Tone quality' };
   function pbReset(k) {
     var pb = pbAll(); pb[k] = null; store.set('pitchlab.pb', pb);
     if (k === 'pitch') store.set('pitchlab.best', null);
@@ -1759,7 +2091,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
       var ask = function () {
         el.innerHTML = '<p>Reset your ' + name + ' personal best? This can\'t be undone.</p><button class="btn danger">Yes, reset</button><button class="btn ghost">Cancel</button>';
         var b = el.querySelectorAll('button');
-        b[0].onclick = function () { pbReset(k); if (k === 'range') showResults(); else if (tab === 'ex') exShow(); else if (tab === 'tone') { tq.done = false; toneShow(); } drawResets(); el.hidden = false; el.innerHTML = '<p class="muted">Your ' + name + ' personal best was reset.</p>'; };
+        b[0].onclick = function () { pbReset(k); if (k === 'range') showResults(); else if (tab === 'ex') exShow(); else if (tab === 'tone') { tq.done = false; toneShow(); } else if (tab === 'trans') { nt.done = false; transShow(); } drawResets(); el.hidden = false; el.innerHTML = '<p class="muted">Your ' + name + ' personal best was reset.</p>'; };
         b[1].onclick = drawResets;
       };
       el.hidden = v == null;
@@ -1774,11 +2106,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
     tab = r[0];
     if (ex.running && r[1] !== ex.kind) exStop(); // leaving a running test stops it
     if (tq.running && tab !== 'tone') tqStop();
+    if (nt.running && tab !== 'trans') ntStop();
     if (r[1]) ex.kind = r[1];
-    ['home', 'tuner', 'game', 'range', 'ex', 'tone', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+    ['home', 'tuner', 'game', 'range', 'ex', 'tone', 'trans', 'file'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
     $('backHome').hidden = tab === 'home'; $('micBar').hidden = tab === 'home' || tab === 'file';
     if (tab === 'ex') exShow();
     if (tab === 'tone') { toneShow(); if (!eng.on) drawSpectrum(); }
+    if (tab === 'trans') transShow();
     if (tab === 'file') drawFile(); else if (!eng.on) renderIdle();
     if (tab === 'range') showResults();
     if (tab === 'home') { drawProfile(); drawHomeBests(); drawRankList(); } else drawResets();
@@ -1802,6 +2136,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
     else if (tab === 'range') renderRange(now);
     else if (tab === 'ex') renderEx(now);
     else if (tab === 'tone') renderTone(now);
+    else if (tab === 'trans') renderTrans(now);
   }
 
   // ---------- live pitch ----------
@@ -2173,7 +2508,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
   var EX = {
     long: { name: 'Long tone', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score out of 100 is how long you held it (25 seconds gets full marks) and how steady it stayed.' },
     scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes from a scale, and the scale changes every time: major, minor, pentatonic, blues and more, in different shapes and keys, always on notes that fit your voice. Then sing them back one at a time as each note lights up. Each note gets a score out of 100 and your result is the average, like Pitch match.' },
-    siren: { name: 'Siren', desc: 'Smooth gliding. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". Your score out of 100 is how smooth the glide was: no wobbles, no gaps, no sudden jumps. Cover at least an octave for full marks.' }
+    siren: { name: 'Siren', desc: 'An exercise for smooth gliding and for stretching your range. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". Your score out of 100 is how smooth the glide was: no wobbles, no gaps, no sudden jumps. Cover at least an octave for full marks.' }
   };
   var ex = { kind: 'long', running: false, token: 0, phase: 'idle', ps: 0, plen: 1, target: null, ln: null, sir: null, scale: null, scaleSung: false };
   function exZone() { var u = saved.use; return u ? { lo: u.tlo, hi: Math.max(u.thi, u.tlo + 4), mine: true } : { lo: 48, hi: 60, mine: false }; }
@@ -2357,7 +2692,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
       if (lo < saved.use.lo) tips.push('Your bottom went below your measured range.');
     }
     tips.push('Goal for next time: reach ' + noteName(nb.hi + 1) + ' at the top. Small, gentle steps grow a range safely; stop if anything hurts.');
-    exResult('<div class="final"><div><div class="big">' + R.score + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(R.score)) + '</div><div><h3>' + (R.score >= 90 ? 'Silky smooth' : R.score >= 70 ? 'Smooth glide' : R.score >= 50 ? 'Getting smoother' : 'Bumpy ride') + ' · ' + noteName(lo) + ' to ' + noteName(hi) + (newTop || newLow ? ' (new widest)' : '') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
+    exResult('<div class="final"><div><div class="big">' + R.score + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div></div><div><h3>' + (R.score >= 90 ? 'Silky smooth' : R.score >= 70 ? 'Smooth glide' : R.score >= 50 ? 'Getting smoother' : 'Bumpy ride') + ' · ' + noteName(lo) + ' to ' + noteName(hi) + (newTop || newLow ? ' (new widest)' : '') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
   }
 
   function renderEx(now) {
@@ -2514,6 +2849,246 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
     $('tqTimer').style.background = tq.phase === 'sing' ? C.coral : C.sky;
   }
 
+  // ---------- note transition ----------
+  // Six items in one run: three jumps, two slides, then the bonus jump across the break. Each item:
+  // the piano plays both notes, the singer holds the first, then moves to the second. The canvas shows
+  // a guide (where the voice should be at each moment) with the sung line on top; after each item the
+  // line stays up, coloured by what happened (see scoreJump / scoreSlide / scoreBreak in the core).
+  // The notes come from the tested range or the voice type, like Scale match.
+  var NT = { jump: { hold: 1600, total: 3800 }, slide: { hold: 1200, ramp: 2000, total: 4400 }, 'break': { hold: 1600, total: 4200 } };
+  var NT_KIND = { jump: 'Jump', slide: 'Slide', 'break': 'Bonus' };
+  var nt = { running: false, done: false, sung: false, token: 0, items: [], res: [], rec: [], idx: -1, phase: 'idle', ps: 0, plen: 1, trial: null };
+  function ntBreakNote() { var vt = voiceTypeFor(saved.use); return (vt && BREAK_NOTES[vt.name]) || 64; }
+  function ntNew() {
+    nt.items = pickTransitions(scaleZone(), ntBreakNote(), saved.use ? saved.use.hi : null, store.get('pitchlab.trans.last'));
+    store.set('pitchlab.trans.last', nt.items.map(function (it) { return { a: it.a }; }));
+    nt.res = []; nt.rec = []; nt.sung = false; nt.idx = -1; nt.trial = null;
+  }
+  function ntPhase(p, len, label) {
+    nt.phase = p; nt.ps = performance.now(); nt.plen = len || 1;
+    var el = $('ntPhase'); el.className = 'phase' + (p === 'sing' ? ' sing' : ''); el.textContent = label || { listen: 'Listen', rest: 'Result', idle: 'Ready' }[p];
+  }
+  function ntArrow(it) { return it.b > it.a ? '↗' : '↘'; }
+  // the two notes of an item; `on` (0 or 1) is the one to sing now
+  function ntTarget(it, on) {
+    $('ntTarget').innerHTML = it ? '<span' + (on !== 1 ? ' class="on"' : '') + '>' + noteName(it.a) + '</span><i>' + ntArrow(it) + '</i><span' + (on !== 0 ? ' class="on"' : '') + '>' + noteName(it.b) + '</span>' : '–';
+  }
+  function ntClass(it, r) { var v = it.kind === 'break' ? r.bonus * 20 : r.score; return v >= 75 ? 'g' : v >= 50 ? 'w' : 'b'; }
+  function ntCards() {
+    $('ntCards').innerHTML = nt.items.map(function (it, i) {
+      var r = nt.res[i], cls = 'nc' + (it.kind === 'break' ? ' bonus' : ''), s = '·', l = capital(it.name);
+      if (r) { cls += ' ' + ntClass(it, r); s = it.kind === 'break' ? '+' + r.bonus : r.score; l = r.verdict; }
+      if (i === nt.idx && !r) cls += ' now';
+      return '<div class="' + cls + '"><div class="k">' + NT_KIND[it.kind] + '</div><div class="n">' + noteName(it.a) + ' ' + ntArrow(it) + ' ' + noteName(it.b) + '</div><div class="s">' + s + '</div><div class="l">' + l + '</div></div>';
+    }).join('');
+  }
+  function transShow() {
+    var sz = scaleZone();
+    $('ntZone').innerHTML = sz.from === 'range' ? 'Notes inside your range, ' + noteName(sz.lo) + '–' + noteName(sz.hi) + '. They change every run.'
+      : sz.from === 'voice' ? 'Notes for your voice type: <b style="color:var(--fg);text-transform:capitalize">' + sz.vt.name + '</b> (' + noteName(sz.lo) + '–' + noteName(sz.hi) + '). They change every run.'
+        : 'Using middle notes. Do the range test or choose your voice type on the home page to get notes that fit your voice.';
+    if (nt.running) return;
+    if (nt.done) { ntPlots(); return; }
+    var best = pbGet('trans');
+    ntNew(); ntCards(); ntPhase('idle'); ntTarget(nt.items[0]);
+    $('ntStart').textContent = 'Start'; $('ntFinal').hidden = true;
+    $('ntMsg').textContent = (best != null ? 'Your personal best: ' + best + ' out of 100. ' : '') + 'Press start. You hear two notes: hold the first, then jump (or slide) to the second when the line reaches the step. You can sing them an octave lower or higher.';
+    if (!eng.on) renderTrans(performance.now());
+  }
+  function ntStop(msg) {
+    nt.token++; nt.running = false; nt.idx = -1; nt.trial = null; ntPhase('idle'); $('ntStart').textContent = 'Start'; ntCards(); ntTarget(nt.items[0]);
+    if (msg) $('ntMsg').textContent = msg;
+  }
+  // one sentence on what happened in an item
+  function ntCents(c) { return Math.abs(c) + ' cents ' + (c > 0 ? 'sharp' : 'flat'); }
+  function ntSec(ms) { return ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s'; }
+  function ntLine(it, r) {
+    if (r.none) return 'No voice was heard on this one.';
+    if (r.noStart) return 'The first note was not heard. Hold ' + noteName(it.a) + ' first, then move.';
+    if (it.kind === 'jump') {
+      if (r.missed) return 'You did not reach ' + noteName(it.b) + ': you ended ' + (Math.abs(r.endErr) >= 150 ? (Math.abs(r.endErr) / 100).toFixed(1) + ' semitones ' + (r.endErr > 0 ? 'high' : 'low') : ntCents(r.endErr)) + '.';
+      var t = 'Landed in ' + ntSec(r.landMs) + (r.over > 25 ? ', shot past by ' + r.over + ' cents' : '') + (r.settleMs == null ? ', and the note never settled' : r.settleMs > 120 ? ', settled after ' + ntSec(r.settleMs) : ', and it sat still straight away') + '.';
+      if (r.relaxed) t += ' You came to rest ' + ntCents(r.endErr) + '.';
+      var tip = { 'scooped': ' You slid up into the note. Hear it in your head before you leave the first one, then go straight to it.', 'slow slide down': ' You slid down into the note. Think of stepping onto it, not sinking into it.',
+        'gap between notes': ' The sound stopped between the notes. Keep singing through the jump.', 'overshot': ' You went past the note and came back. Aim at the note itself, with even air, not above it.',
+        'wobbled': ' The note took a while to hold still. Keep the air steady right after you land.', 'landed flat': ' Lift the note a little more.', 'landed sharp': ' Ease off a little: you pushed past the centre of the note.', 'clean': ' A clean jump.' }[r.verdict] || '';
+      return t + tip;
+    }
+    if (it.kind === 'slide') {
+      if (r.short) return 'You stopped about ' + Math.round(r.reach * 100) + '% of the way. Keep gliding until you reach ' + noteName(it.b) + '.';
+      return 'A glide of ' + ntSec(r.durMs) + '. ' + ({ 'jumped': 'That was closer to a jump than a slide: take about 2 seconds and pass through every pitch in between.',
+        'sudden jump': 'The line leapt at one point, which is usually the voice flipping register. Go slower and lighter through that spot.',
+        'gaps': 'The sound cut out on the way. Do the whole slide on one steady breath.', 'uneven': 'You waited and then rushed, or moved in steps. Try to travel at one even speed, like the guide.',
+        'went back': 'The line turned back on the way. Keep moving in one direction.', 'shaky': 'The line shook on the way. Steady air and a relaxed throat smooth it out.',
+        'ended flat': 'A good glide, but it ended ' + ntCents(r.endErr) + '.', 'ended sharp': 'A good glide, but it ended ' + ntCents(r.endErr) + '.', 'smooth': r.glide >= 0.9 ? 'An even, steady line that ends on the note.' : 'A mostly even line that ends on the note. Travel at one steady speed for full marks.' }[r.verdict] || '');
+    }
+    if (r.missed) return 'You did not reach the top note, so the break was not crossed. No bonus points this time.';
+    var n = r.cracks.length, flips = r.cracks.filter(function (c) { return c.type === 'flip'; }).length, cuts = n - flips;
+    if (n) return 'Your voice cracked ' + (n === 1 ? 'once' : n + ' times') + ': ' + [flips ? (flips === 1 ? 'a sudden flip in pitch' : flips + ' sudden flips in pitch') : '', cuts ? (cuts === 1 ? 'the sound cut out for a moment' : 'the sound cut out ' + cuts + ' times') : ''].filter(Boolean).join(' and ') + '. Go up lighter and a little quieter, and let the sound thin out into head voice instead of pushing your chest voice up.';
+    return 'No crack: you crossed your break cleanly.' + (r.brief ? ' Hold the top note longer for the full bonus.' : r.unsteady ? ' The top note was shaky, though.' : r.off ? ' The top note was ' + ntCents(r.endErr) + ', though.' : '');
+  }
+  async function ntRun() {
+    if (!eng.on && !(await startMic())) return;
+    var tok = ++nt.token;
+    if (nt.sung || !nt.items.length) ntNew();
+    nt.running = true; nt.done = false; nt.res = []; nt.rec = []; nt.idx = -1; nt.trial = null;
+    $('ntFinal').hidden = true; $('ntStart').textContent = 'Stop';
+    $('ntPhase').scrollIntoView({ block: 'start', behavior: 'smooth' });   // keep the guide on screen on a phone
+    preloadPiano([].concat.apply([], nt.items.map(function (it) { return [it.a, it.b]; })));
+    for (var i = 0; i < nt.items.length; i++) {
+      var it = nt.items[i], T = NT[it.kind], prev = nt.items[i - 1];
+      nt.idx = i; nt.trial = null; ntCards(); ntTarget(it);
+      ntPhase('listen', 2100);
+      $('ntMsg').textContent = (i === 0 ? 'Part 1: jumps. ' : it.kind === 'slide' && prev.kind !== 'slide' ? 'Part 2: slides. ' : it.kind === 'break' ? 'Bonus round. ' : '')
+        + (it.kind === 'slide' ? 'Listen to the two notes. You will glide slowly from the first to the second.' : it.kind === 'break' ? 'Listen. You start in your normal chest voice and jump up into a light head voice.' : 'Listen to the two notes.');
+      await playPiano(it.a, 0.7); if (tok !== nt.token) return;
+      await playPiano(it.b, 0.7); if (tok !== nt.token) return;
+      var t0 = performance.now() + 150;   // the mic stays shut a moment longer than the piano note
+      nt.trial = { t0: t0, it: it, T: T };
+      ntTarget(it, 0); ntPhase('sing', T.total + 150, 'Sing ' + noteName(it.a));
+      $('ntMsg').textContent = 'Hold ' + noteName(it.a) + (it.kind === 'slide' ? ', then glide when the guide starts to move.' : ', then jump when the line reaches the step.');
+      await sleep(150 + T.hold); if (tok !== nt.token) return;
+      ntTarget(it, 1); $('ntPhase').textContent = it.kind === 'slide' ? 'Slide to ' + noteName(it.b) : 'Jump to ' + noteName(it.b);
+      $('ntMsg').textContent = it.kind === 'slide' ? 'Glide evenly, pass through every pitch, and hold ' + noteName(it.b) + ' at the end.' : it.kind === 'break' ? 'Light and easy up to ' + noteName(it.b) + ', and hold it.' : 'Straight to ' + noteName(it.b) + ', and hold it still.';
+      await sleep(T.total - T.hold + 170); if (tok !== nt.token) return;   // read the line a moment later, so late corrections count
+      var samples = eng.trail.filter(function (s) { return s.t >= t0 && s.t <= t0 + T.total; }).map(function (s) { return { t: s.t - t0, m: s.m }; });
+      var r = it.kind === 'jump' ? scoreJump(samples, it.a, it.b) : it.kind === 'slide' ? scoreSlide(samples, it.a, it.b) : scoreBreak(samples, it.a, it.b);
+      nt.res.push(r); nt.rec.push(samples); nt.trial.res = r; nt.trial.samples = samples; ntCards(); ntTarget(it);
+      ntPhase('rest', 2200, it.kind === 'break' ? 'Bonus +' + r.bonus : 'Scored ' + r.score); $('ntMsg').textContent = ntLine(it, r);
+      await sleep(2200); if (tok !== nt.token) return;
+    }
+    nt.running = false; nt.sung = true; nt.idx = -1; nt.trial = null; ntPhase('idle'); $('ntStart').textContent = 'Try again'; ntTarget(null);
+    ntFinish();
+  }
+  $('ntStart').onclick = function () { if (nt.running) ntStop('Stopped.'); else ntRun(); };
+
+  // The guide and the sung line of one item.
+  // o: { it, T, samples: [{t (ms from the start of the item), m}], res (once scored), now (ms, live), full (show the whole item) }
+  function drawTransit(cv, o) {
+    var F = fit(cv), g = F.g, w = F.w, h = F.h, padL = 44, padR = 8, it = o.it, T = o.T, res = o.res, samples = o.samples || [];
+    g.clearRect(0, 0, w, h);
+    var k = res && res.octave != null ? res.octave : samples.length ? transOctave(samples, it.a, it.b) : 0;
+    var A = it.a + k, B = it.b + k, iv = Math.abs(B - A), pad = Math.max(2, iv * 0.22), lo = Math.min(A, B) - pad, hi = Math.max(A, B) + pad;
+    var t0 = 0, t1 = T.total;
+    if (res && res.tLeave != null && it.kind === 'jump' && !o.full) { t0 = Math.max(0, Math.min(res.tLeave - 600, T.total - 2400)); t1 = Math.min(T.total, t0 + 2400); }
+    var y = function (m) { return h - 12 - (m - lo) / (hi - lo) * (h - 24); };
+    var x = function (t) { return padL + (t - t0) / (t1 - t0) * (w - padL - padR); };
+    var end = it.kind === 'slide' ? T.hold + T.ramp : T.hold;   // when the second note starts in the guide
+    var guide = function (t) { return t <= T.hold ? A : t >= end ? B : A + (B - A) * (t - T.hold) / (end - T.hold); };
+    g.font = '11px ' + css.getPropertyValue('--mono'); g.textBaseline = 'middle'; g.textAlign = 'left';
+    for (var n = Math.ceil(lo); n <= Math.floor(hi); n++) {   // faint lines on the natural notes
+      if ([0, 2, 4, 5, 7, 9, 11].indexOf(((n % 12) + 12) % 12) < 0 || n === A || n === B) continue;
+      g.strokeStyle = C.line; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(padL, y(n)); g.lineTo(w - 4, y(n)); g.stroke();
+    }
+    g.setLineDash([]);
+    // the two notes: the first as a line, the second as the 25 cent band to land in
+    g.strokeStyle = hexA(C.sky, 0.7); g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(padL, y(A)); g.lineTo(w - 4, y(A)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = hexA(C.good, 0.2); g.fillRect(padL, y(B + 0.25), w - padL - 4, y(B - 0.25) - y(B + 0.25));
+    g.strokeStyle = C.good; g.lineWidth = 1.5; g.beginPath(); g.moveTo(padL, y(B)); g.lineTo(w - 4, y(B)); g.stroke();
+    g.fillStyle = C.sky; g.fillText(noteName(A), 4, y(A)); g.fillStyle = C.good; g.fillText(noteName(B), 4, y(B));
+    if (!res) {   // the guide: where to be at each moment
+      g.strokeStyle = hexA(C.fg, 0.28); g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(x(0), y(A)); g.lineTo(x(T.hold), y(A)); g.lineTo(x(end), y(B)); g.lineTo(x(T.total), y(B)); g.stroke();
+      g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = B > A ? 'top' : 'alphabetic';
+      g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillText(it.kind === 'slide' ? 'slide' : 'jump', x(it.kind === 'slide' ? (T.hold + end) / 2 : T.hold) - 12, y((A + B) / 2));
+      g.textAlign = 'left';
+    } else if (res.tLeave != null) {   // where the voice left the first note and reached the second
+      [res.tLeave, res.tLand].forEach(function (t) { g.strokeStyle = hexA(C.fg, 0.25); g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x(t), 6); g.lineTo(x(t), h - 6); g.stroke(); });
+      g.setLineDash([]);
+      if (it.kind === 'slide') { g.strokeStyle = hexA(C.fg, 0.3); g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x(res.tLeave), y(A)); g.lineTo(x(res.tLand), y(B)); g.stroke(); g.setLineDash([]); }
+    }
+    // the sung line
+    var col = function (p) {
+      if (res) {
+        if (res.tLeave == null) return C.sky;
+        if (p.t < res.tLeave) return C.sky;
+        if (p.t < res.tLand) return C.coral;
+        if (it.kind === 'jump') return res.tSettle != null && p.t >= res.tSettle ? C.good : C.warn;
+        return Math.abs(p.m - B) <= (it.kind === 'break' ? 0.5 : 0.25) ? C.good : C.warn;
+      }
+      var d = Math.abs(p.m - guide(p.t)) * 100; return d < 25 ? C.good : d < 60 ? C.warn : C.coral;
+    };
+    g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
+    var prev = null, cl = function (m) { return Math.min(hi, Math.max(lo, m)); };
+    samples.forEach(function (p) {
+      if (p.m == null || p.t < t0 || p.t > t1) return;   // short gaps (a big jump blurs a few readings) are bridged
+      if (prev && p.t - prev.t < 130) { g.strokeStyle = col({ t: (prev.t + p.t) / 2, m: p.m }); g.beginPath(); g.moveTo(x(prev.t), y(cl(prev.m))); g.lineTo(x(p.t), y(cl(p.m))); g.stroke(); }
+      prev = p;
+    });
+    if (res && res.cracks) res.cracks.forEach(function (c) {   // each crack: a red ring on the line
+      var near = null; samples.forEach(function (p) { if (p.m != null && (!near || Math.abs(p.t - c.t) < Math.abs(near.t - c.t))) near = p; });
+      g.strokeStyle = C.bad; g.lineWidth = 2.5; g.beginPath(); g.arc(x(c.t), y(cl(near ? near.m : B)), 9, 0, 2 * Math.PI); g.stroke();
+    });
+    if (o.now != null && o.now >= 0 && o.now <= T.total) { g.strokeStyle = C.fg; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(o.now), 4); g.lineTo(x(o.now), h - 4); g.stroke(); }
+    if (o.note) { g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillText(o.note, w - 10, h - 8); g.textAlign = 'left'; }
+  }
+  function renderTrans(now) {
+    var tr = nt.trial, it = tr ? tr.it : nt.items[nt.idx >= 0 ? nt.idx : 0];
+    if (it && !$('v-trans').hidden) {
+      if (tr) drawTransit($('cTrans'), { it: it, T: tr.T, res: tr.res, full: true, now: tr.res ? null : now - tr.t0,
+        samples: tr.samples || eng.trail.filter(function (s) { return s.t >= tr.t0; }).map(function (s) { return { t: s.t - tr.t0, m: s.m }; }) });
+      else drawTransit($('cTrans'), { it: it, T: NT[it.kind], note: nt.running ? '' : 'Your pitch line is drawn over this guide' });
+    }
+    var p = nt.phase === 'idle' ? 0 : Math.min(1, (now - nt.ps) / nt.plen);
+    $('ntTimer').style.width = (p * 100) + '%';
+    $('ntTimer').style.background = nt.phase === 'sing' ? C.coral : C.sky;
+  }
+  function ntPlots() {
+    document.querySelectorAll('#ntFinal .ntplot').forEach(function (cv) {
+      var i = +cv.dataset.i, it = nt.items[i];
+      if (it && nt.res[i]) drawTransit(cv, { it: it, T: NT[it.kind], res: nt.res[i], samples: nt.rec[i] });
+    });
+  }
+  function ntFinish() {
+    var idx = function (kind) { return nt.items.map(function (it, i) { return it.kind === kind ? i : -1; }).filter(function (i) { return i >= 0; }); };
+    var ji = idx('jump'), si = idx('slide'), bi = idx('break')[0], main = ji.concat(si);
+    if (main.every(function (i) { return nt.res[i].none; })) { $('ntMsg').textContent = 'No singing was heard. Check that the mic level bar moves when you sing, then try again.'; return; }
+    nt.done = true;
+    var avg = function (list) { return Math.round(mean(list.map(function (i) { return nt.res[i].score; }))); };
+    var jAvg = avg(ji), sAvg = avg(si), base = avg(main), B = nt.res[bi], bonus = B ? B.bonus : 0, total = Math.min(100, base + bonus), pbr = pbSet('trans', total);
+    $('ntMsg').textContent = 'Score: ' + total + ' out of 100' + (total > base ? ' (' + base + ' plus ' + (total - base) + ' bonus).' : '.');
+    // what to work on, from the jumps that were measured
+    var jm = ji.map(function (i) { return nt.res[i]; }).filter(function (r) { return r.landMs != null; }), tips = [];
+    if (jm.length) {
+      var mL = mean(jm.map(function (r) { return r.L; })), mO = mean(jm.map(function (r) { return r.O; })), mS = mean(jm.map(function (r) { return r.S; })), set = jm.filter(function (r) { return r.settleMs != null; });
+      tips.push('Jumps: you landed in <b>' + ntSec(Math.round(mean(jm.map(function (r) { return r.landMs; })))) + '</b> on average, went past the note by <b>' + Math.round(mean(jm.map(function (r) { return r.over; }))) + ' cents</b>' + (set.length ? ' and settled in <b>' + ntSec(Math.round(mean(set.map(function (r) { return r.settleMs; })))) + '</b>' : '') + '.');
+      var worst = Math.min(mL, mO, mS);
+      if (worst >= 0.85) tips.push('Quick, direct and steady. Trained singers land a jump in about 100 to 250 ms.');
+      else if (worst === mL) tips.push('Your weakest point is the landing: you slide into the second note. Hear the note in your head before you leave the first one.');
+      else if (worst === mO) tips.push('Your weakest point is overshooting: you go past the note and come back. Aim at the note itself with even air.');
+      else tips.push('Your weakest point is settling: the note keeps moving after you land. Keep the air steady once you arrive.');
+      var up = jm.filter(function (r) { return r.dir > 0; }), dn = jm.filter(function (r) { return r.dir < 0; });
+      if (up.length && dn.length) { var du = mean(up.map(function (r) { return r.score; })) - mean(dn.map(function (r) { return r.score; })); if (Math.abs(du) >= 15) tips.push('Jumps ' + (du > 0 ? 'down' : 'up') + ' were harder for you than jumps ' + (du > 0 ? 'up' : 'down') + '.'); }
+    }
+    if (ji.concat(si).some(function (i) { return nt.res[i].octave; })) tips.push('Some notes were sung an octave away from the piano. That still counts.');
+    var part = function (name, v, max, text, plus) { return '<div class="part"><div class="top"><span>' + name + '</span><b>' + (plus ? '+' : '') + v + '/' + max + '</b></div><div class="bar"><i style="width:' + Math.round(100 * v / max) + '%"></i></div><p>' + text + '</p></div>'; };
+    var bar = function (label, value, f) { return '<div><span>' + label + '</span><b>' + value + '</b><i><em style="width:' + Math.round(clamp01(f) * 100) + '%;background:' + (f >= 0.75 ? C.good : f >= 0.5 ? C.warn : C.bad) + '"></em></i></div>'; };
+    var metrics = function (it, r) {
+      if (r.none || r.noStart || r.missed || r.short) return '';
+      if (it.kind === 'jump') return '<div class="ntm">' + bar('Landing', ntSec(r.landMs), r.L) + bar('Overshoot', r.over + '¢', r.O) + bar('Settling', r.settleMs == null ? 'never' : ntSec(r.settleMs), r.S) + '</div>';
+      if (it.kind === 'slide') return '<div class="ntm">' + bar('Glide time', ntSec(r.durMs), r.pace) + bar('Evenness', Math.round(100 * r.glide / Math.max(0.01, r.pace)) + '%', r.glide / Math.max(0.01, r.pace)) + bar('Ending', (r.endErr > 0 ? '+' : r.endErr < 0 ? '−' : '') + Math.abs(r.endErr) + '¢', r.end) + '</div>';
+      return '<div class="ntm">' + bar('Cracks', String(r.cracks.length), 1 - 0.5 * r.cracks.length) + bar('Top note', '±' + r.spread + '¢', r.brief ? 0.3 : 1 - (r.spread - 15) / 60) + bar('Ending', (r.endErr > 0 ? '+' : r.endErr < 0 ? '−' : '') + Math.abs(r.endErr) + '¢', 1 - (Math.abs(r.endErr) - 25) / 75) + '</div>';
+    };
+    var count = { jump: 0, slide: 0 };
+    var items = nt.items.map(function (it, i) {
+      var r = nt.res[i], label = it.kind === 'break' ? 'Bonus round' : NT_KIND[it.kind] + ' ' + (++count[it.kind]);
+      return '<div class="ntitem"><div class="head"><div><small>' + label + ' · ' + it.name + '</small><b>' + noteName(it.a) + ' ' + ntArrow(it) + ' ' + noteName(it.b) + '</b></div><span class="sc ' + ntClass(it, r) + '">' + (it.kind === 'break' ? '+' + r.bonus : r.score) + '</span></div>'
+        + (r.none ? '' : '<canvas class="ntplot" data-i="' + i + '" role="img" aria-label="Pitch line of ' + label.toLowerCase() + ': ' + r.verdict + '"></canvas>') + metrics(it, r) + '<p>' + ntLine(it, r) + '</p></div>';
+    }).join('');
+    var key = function (c, t) { return '<span><i style="background:' + c + '"></i>' + t + '</span>'; };
+    $('ntFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(total)) + '</div>'
+      + '<div><h3>' + (total >= 90 ? 'Clean, confident moves' : total >= 75 ? 'Smooth mover' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><div class="parts">'
+      + part('Jumps', jAvg, 100, 'The average of your ' + ji.length + ' jumps: landing speed (40%), overshoot (30%) and settling (30%).')
+      + part('Slides', sAvg, 100, 'The average of your ' + si.length + ' slides: an even, unbroken glide that ends on the note.')
+      + (B ? part('Bonus: across the break', bonus, 5, B.none || B.noStart || B.missed ? 'Not completed this time.' : B.cracks.length ? 'Your voice cracked on the way into head voice.' : 'You crossed from chest voice to head voice without a crack.', true) : '') + '</div>'
+      + (tips.length ? '<ul class="tips" style="margin-top:12px"><li>' + tips.join('</li><li>') + '</li></ul>' : '')
+      + '<p class="muted" style="font-size:12px;margin-top:10px">Your score is the average of the three jumps and two slides, plus the bonus points, up to 100.</p></div>'
+      + '<div><h3>Your pitch lines</h3><div class="ntkey">' + key(C.sky, 'on the first note') + key(C.coral, 'on the way') + key(C.warn, 'settling or off the note') + key(C.good, 'on the note') + '</div><div class="ntlist">' + items + '</div></div></div>';
+    $('ntFinal').hidden = false; ntPlots();
+    $('ntFinal').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   exShow();
   showView(routeFromHash());
 
@@ -2603,7 +3178,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { toneFram
     game.notes = [57, 60, 55, 62, 59]; drawCards(); game.notes = [];
     renderIdle(); drawFile();
   })();
-  window.addEventListener('resize', function () { if (!eng.on) renderIdle(); drawFile(); if (tab === 'range') showResults(); if (tab === 'tone' && !eng.on) drawSpectrum(); });
+  window.addEventListener('resize', function () { if (!eng.on) renderIdle(); drawFile(); if (tab === 'range') showResults(); if (tab === 'tone' && !eng.on) drawSpectrum(); if (tab === 'trans') { ntPlots(); if (!eng.on) renderTrans(performance.now()); } });
 })();
 
 </script>
