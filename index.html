@@ -406,7 +406,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <canvas class="kbd" id="cVtKbd"></canvas>
       <p class="muted" id="vtCap" style="font-size:13px"></p>
       <div class="vtype" id="vtWhy"></div>
-      <div class="vtype" id="vtPick"></div>
+      <div class="pbreset" id="vtClear"></div>
     </div>
   </section>
 
@@ -2303,7 +2303,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     if (k === 'siren') store.set('pitchlab.ex.siren', null); // widest glide (next goal)
   }
   function drawResets() {
-    document.querySelectorAll('.pbreset').forEach(function (el) {
+    document.querySelectorAll('.pbreset[data-pb]').forEach(function (el) {
       var k = el.dataset.pb === 'ex' ? ex.kind : el.dataset.pb, v = pbGet(k), name = PB_NAMES[k];
       var ask = function () {
         el.innerHTML = '<p>Reset your ' + name + ' personal best? This can\'t be undone.</p><button class="btn danger">Yes, reset</button><button class="btn ghost">Cancel</button>';
@@ -2812,29 +2812,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     vtReset(); voiceChanged(); window.scrollTo(0, 0);
   }
   function vtKbd() {
-    var c = comfortRange(), vt = voiceTypeFor(), U = saved.use;
+    var c = comfortRange(), vt = testedVoice(), U = saved.use;
     if (c && vt) drawKeyboard(U ? { lo: U.lo, hi: U.hi } : null, c, comfortZoneOf(vt), $('cVtKbd'));
   }
+  // The result of the Voice Type test. It shows what the test found only: a type chosen from the
+  // list on the home page does not change this page.
   function vtResult() {
     var c = comfortRange(); if (!c) return;
-    var R = voiceTypeFromComfort(c.lo, c.hi), tested = R.type, pick = chosenVoice(), over = !!pick, vt = over ? pick : tested, U = saved.use, z = comfortZoneOf(vt);
+    var R = voiceTypeFromComfort(c.lo, c.hi), tested = R.type, vt = tested, U = saved.use, z = comfortZoneOf(vt);
     $('vtFinal').innerHTML = '<div><div class="muted" style="font:600 11px var(--body);letter-spacing:.14em;text-transform:uppercase">Your voice type</div><div class="vtbig">' + vt.name + '</div>'
-      + '<div class="muted" style="font-size:13px;margin-top:4px">' + (over ? 'You chose this yourself. The test heard ' + (pick === tested ? 'the same' : 'a ' + tested.name) + '. ' : '') + 'Comfortable range ' + noteName(c.lo) + ' to ' + noteName(c.hi) + ' · ' + octaves(c.hi - c.lo) + ' octaves</div></div>';
+      + '<div class="muted" style="font-size:13px;margin-top:4px">' + 'Comfortable range ' + noteName(c.lo) + ' to ' + noteName(c.hi) + ' · ' + octaves(c.hi - c.lo) + ' octaves</div></div>';
     $('vtPlayLo').textContent = '▶ Lowest (' + noteName(c.lo) + ')'; $('vtPlayHi').textContent = '▶ Highest (' + noteName(c.hi) + ')';
     $('vtCap').textContent = 'Blue keys: your comfortable range.' + (U ? ' Yellow keys: the rest of your full range from Range finder.' : '') + ' Grey line: where a ' + vt.name + ' is usually most at ease (' + noteName(z.lo) + '–' + noteName(z.hi) + ').';
     var tz = comfortZoneOf(tested);
     var html = '<h3>Why ' + tested.name + '</h3><p>The middle of your comfortable range (' + noteName(Math.round(R.centre)) + ') sits closest to where a ' + tested.name + ' is most at ease, around ' + noteName(tz.lo) + ' to ' + noteName(tz.hi) + '. A ' + tested.name + ' is ' + tested.about + '.</p>';
     if (R.alts.length) html += '<p>' + R.alts.map(function (v) { return capital(v.name); }).join(' and ') + (R.alts.length > 1 ? ' are' : ' is') + ' also close: ' + R.alts.map(function (v) { return 'a ' + v.name + ' is ' + v.about; }).join('; ') + '.</p>';
-    html += '<h3>What it changes</h3><p>' + (over ? 'Because you chose ' + pick.name + ' yourself, the tests use the usual ' + pick.name + ' notes. Pick "Use test result" below to go back to your own comfortable range.'
-      : 'Pitch match, Tone quality, Scale match, Note transition and Long tone now take their notes from your comfortable range, ' + noteName(c.lo) + ' to ' + noteName(c.hi) + '.') + '</p>';
+    html += '<h3>What it changes</h3><p>With "Use test result" chosen under Voice type on the home page, Pitch match, Tone quality, Scale match, Note transition and Long tone take their notes from your comfortable range, ' + noteName(c.lo) + ' to ' + noteName(c.hi) + '. You can also choose another voice type there to try its usual notes.</p>';
     if (U && (c.lo < U.lo || c.hi > U.hi)) html += '<p>Your comfortable range reaches past the range you measured in <a href="#range-finder">Range finder</a> (' + noteName(U.lo) + ' to ' + noteName(U.hi) + '), so that result looks out of date. Redo it when you have a minute.</p>';
-    html += '<p class="muted">Pitch alone cannot tell everything. Voice type also depends on tone colour and on where your voice changes register, and a high male voice and a low female voice can share the same notes. If the name looks wrong, choose it yourself below.</p>';
+    html += '<p class="muted">Pitch alone cannot tell everything. Voice type also depends on tone colour and on where your voice changes register, and a high male voice and a low female voice can share the same notes. If the name looks wrong, you can choose another type under Voice type on the home page.</p>';
     $('vtWhy').innerHTML = html;
-    $('vtPick').innerHTML = '<h3 style="font-size:16px">Choose it yourself</h3><div class="row">' + PICK_TYPES.map(function (v) { return '<button class="chip" data-v="' + v.name + '" aria-pressed="' + (v === pick) + '" style="text-transform:capitalize">' + v.name + '</button>'; }).join('') + '</div>'
-      + '<div class="row"><button class="chip" data-v="" aria-pressed="' + !over + '">Use test result (' + capital(tested.name) + ')</button></div>'
-      + '<p class="muted" style="font-size:13px">With a type picked, the tests use that type\'s usual notes. With "Use test result", they use your own comfortable range.</p>';
-    $('vtPick').querySelectorAll('button').forEach(function (b) { b.onclick = function () { setVoicePick(b.dataset.v || null); }; });
+    vtClearDraw();
     vtKbd(); preloadPiano([c.lo, c.hi]);
+  }
+  // "Clear results" at the bottom of the result, with an are-you-sure step
+  function vtClearDraw() {
+    var el = $('vtClear');
+    el.innerHTML = '<button class="btn ghost">Clear results</button><span class="muted" style="font-size:13px">Removes your Voice Type test result.</span>';
+    el.querySelector('button').onclick = function () {
+      el.innerHTML = '<p>Clear your Voice Type test result? This can\'t be undone.</p><button class="btn danger">Yes, clear</button><button class="btn ghost">Cancel</button>';
+      var b = el.querySelectorAll('button');
+      b[0].onclick = function () { store.set('pitchlab.comfort', null); vtReset(); voiceChanged(); window.scrollTo(0, 0); };
+      b[1].onclick = vtClearDraw;
+    };
   }
   async function vtPlay(which) {
     var c = comfortRange(); if (vtPlaying || !c) return;
