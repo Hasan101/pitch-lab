@@ -239,9 +239,6 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .profile .vtlist button span{font:500 13px var(--mono, monospace);color:var(--muted)}
 .profile .vtlist button.on{border-color:var(--sky);background:rgba(121,208,255,.12)} .profile .vtlist button.on span{color:var(--fg)}
 .profile .vtlist button:hover{border-color:var(--sky)}
-.profile .cta{appearance:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 18px;border-radius:999px;background:var(--coral);color:#2a1208;font:600 15px var(--body);text-align:left}
-.profile .cta svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.profile .cta:hover{filter:brightness(1.06)} .profile .cta:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .tt .pb{display:flex;flex-direction:column;align-items:flex-end;line-height:1;min-width:44px;text-align:right}
 .tt .pb small{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.12em;color:rgba(11,19,34,.6)}
 .tt .pb b{font:700 24px var(--display);color:#0b1322;margin-top:3px;white-space:nowrap}
@@ -2242,7 +2239,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     rankLine(b);
     if (c) b.setAttribute('aria-label', 'Voice Type test, comfortable range ' + noteName(c.lo) + ' to ' + noteName(c.hi)); else b.removeAttribute('aria-label');
   }
-  // The card at the top of the home page: overall rank, voice type and range, and what to do next
+  // The card at the top of the home page: overall rank, voice type, range and tone
   // (the tests that count toward the overall rank; Siren became an exercise and no longer counts)
   var SCORED = ['tone', 'pitch', 'scale', 'trans', 'long'], PB_ROUTE = { pitch: 'pitch-match', range: 'range-finder', long: 'long-tone', scale: 'scale-match', trans: 'note-transition', siren: 'siren', tone: 'tone-quality' };
   // the overall rank (average of the best scores), or null until every test has a result
@@ -2258,11 +2255,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   }
   function drawProfile() {
     var el = $('profile'), U = saved.use, have = SCORED.filter(function (k) { return pbGet(k) != null; }), rangeBest = pbGet('range');
-    var arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
-    var next = ['range'].concat(SCORED).filter(function (k) { return pbGet(k) == null; })[0], cta;
-    if (!voiceTypeFor()) cta = { route: 'voice-type', text: have.length || rangeBest != null ? 'Next: find your voice type' : 'Start with Voice Type' };
-    else if (next) cta = { k: next, text: (have.length || rangeBest != null ? 'Try next: ' : 'Start with ') + PB_NAMES[next] };
-    else { var weak = SCORED.slice().sort(function (a, b) { return pbGet(a) - pbGet(b); })[0]; cta = { k: weak, text: 'Work on your weakest: ' + PB_NAMES[weak] }; }
     var top;
     var done = have.length + (rangeBest != null ? 1 : 0), total = SCORED.length + 1;
     if (done === total) { // the overall rank appears only once every test has a result
@@ -2279,12 +2271,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
         + (tested && picked ? '<button data-v="" class="auto"><b>Use the test result</b><span>' + capital(tested.name) + '</span></button>' : '') + '</div>';
     }
     rankLine(el);
-    el.innerHTML = '<div class="top">' + top + '</div>' + facts + '<button class="cta"><span>' + cta.text + '</span>' + arrow + '</button>';
+    el.innerHTML = '<div class="top">' + top + '</div>' + facts;
     $('vtBtn').onclick = function () { voiceOpen = !voiceOpen; drawProfile(); };
     el.querySelectorAll('.vtlist button').forEach(function (b) {
       b.onclick = function () { voiceOpen = false; setVoicePick(b.dataset.v || null); };
     });
-    el.querySelector('.cta').onclick = function () { location.hash = cta.route || PB_ROUTE[cta.k]; window.scrollTo(0, 0); };
   }
   function drawHomeBests() {
     document.querySelectorAll('.tt[data-go]').forEach(function (b) {
