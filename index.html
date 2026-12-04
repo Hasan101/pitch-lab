@@ -148,14 +148,13 @@ ul.tips{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:
 .tonescale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
 .profile .facts .wide{grid-column:1/-1}
 /* note transition */
-#ntPhase{scroll-margin-top:14px} #ntMsg{min-height:4.5em}
+#ntPhase{scroll-margin-top:14px} #ntMsg{min-height:6em}
 .target.two{font-size:clamp(30px,8.6vw,52px);white-space:nowrap}
 .target.two span{color:var(--muted)} .target.two span.on{color:var(--fg)}
 .target.two i{font-style:normal;font-weight:600;color:var(--muted);margin:0 .14em}
 .nc .k{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
-.cards.three .nc .n{white-space:nowrap}
-.nc.bonus{border-style:dashed;border-color:var(--line)}
-.nc.bonus.g{border-color:color-mix(in srgb,var(--good) 60%,transparent)} .nc.bonus.w{border-color:color-mix(in srgb,var(--warn) 60%,transparent)} .nc.bonus.b{border-color:color-mix(in srgb,var(--bad) 50%,transparent)} .nc.bonus.now{border-color:var(--coral)}
+.cards.four{grid-template-columns:repeat(4,minmax(0,1fr))} .cards.four .nc .n{white-space:nowrap}
+@media (max-width:560px){.cards.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ntlist{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .ntitem{background:var(--bg);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .ntitem .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -451,9 +450,9 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   <section class="card" id="v-trans" hidden>
     <div class="row between">
       <h2>Note transition</h2>
-      <span class="muted" style="font-size:13px">3 jumps · 2 slides · bonus round</span>
+      <span class="muted" style="font-size:13px">2 jumps · 2 slides</span>
     </div>
-    <p class="muted" style="font-size:14px">How cleanly you move from one note to the next. In a jump you hold the first note, then go straight to the second: it scores how fast you land within 25 cents, how far you shoot past, and how fast the note settles. In a slide you glide evenly from one note to the other. The bonus round jumps across the break between your chest and head voice and adds up to 5 points if your voice does not crack.</p>
+    <p class="muted" style="font-size:14px">How cleanly you move from one note to the next. In a jump you hold the first note, then go straight to the second: it scores how fast you land within 25 cents, how far you shoot past, and how fast the note settles. In a slide you glide evenly from one note to the other. Before each one you hear how it should sound.</p>
     <p class="muted" id="ntZone" style="font-size:13px;margin:0"></p>
     <div class="stage">
       <div>
@@ -465,7 +464,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     </div>
     <div class="timer"><i id="ntTimer"></i></div>
     <canvas class="trail" id="cTrans"></canvas>
-    <div class="cards three" id="ntCards"></div>
+    <div class="cards four" id="ntCards"></div>
     <div id="ntFinal" hidden></div>
     <div class="pbreset" data-pb="trans"></div>
   </section>
@@ -481,7 +480,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   </section>
 
   <footer>
-    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). A voice gate ignores steady background sound such as a car engine, fan or hum: it learns the background level and only shows a pitch when sound in the voice range (250-4000 Hz) rises above it and repeats at that pitch, as a human voice does even on the lowest notes. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play. Tone quality: each reading of a held note is resampled so every vocal-fold cycle has the same length (so vibrato does not blur it), then measured for how much of the sound repeats from cycle to cycle (clarity), the strongest overtone in 2-4 kHz against the strongest below 2 kHz (ring, with the hiss between overtones subtracted) and changes in loudness (steadiness). Microphones colour the sound, so treat that score as a guide. Note transition: a jump is timed from the moment your voice moves 50 cents away from the first note until it comes within 25 cents of the second; the detector needs about 50 ms to follow even an instant jump, and full marks start well above that. A crack is counted when the pitch suddenly flips by 1.5 semitones or more, or the sound cuts out for a moment, where neither was asked for. Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0).
+    Pitch detection: pYIN (probabilistic YIN) with HMM tracking on raw microphone audio (echo cancellation, noise suppression and auto gain all off), about 60 readings a second. Low notes use a ~100 ms window plus the loudness envelope, so very low sounds draw a continuous line down to about F0 (22 Hz). A voice gate ignores steady background sound such as a car engine, fan or hum: it learns the background level and only shows a pitch when sound in the voice range (250-4000 Hz) rises above it and repeats at that pitch, as a human voice does even on the lowest notes. On synthetic test voices it stays within 1 cent from C1 to C7 and 5 cents up to C8. Many phone mics barely pick up notes below about E1, and very rough, creaky sounds can still break up. Use headphones or a quiet room; the mic is muted while reference notes play. Tone quality: each reading of a held note is resampled so every vocal-fold cycle has the same length (so vibrato does not blur it), then measured for how much of the sound repeats from cycle to cycle (clarity), the strongest overtone in 2-4 kHz against the strongest below 2 kHz (ring, with the hiss between overtones subtracted) and changes in loudness (steadiness). Microphones colour the sound, so treat that score as a guide. Note transition: a jump is timed from the moment your voice moves 50 cents away from the first note until it comes within 25 cents of the second; the detector needs about 50 ms to follow even an instant jump, and full marks start well above that. Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0).
   </footer>
 </div>
 
@@ -1215,13 +1214,12 @@ function scoreSiren(pts) {
   return { score: Math.round(score), lo: lo, hi: hi, breaks: breaks, roughness: Math.round(rough), voiced: voiced, smoothness: Math.round(100 * smooth), continuity: Math.round(100 * cont) };
 }
 
-// ======================= Note transitions (jumps, slides, the break) =======================
+// ======================= Note transitions (jumps and slides) =======================
 // How cleanly the voice moves from one note to another. Each item is sung as: hold note a, then
 // move to note b and hold it. samples: [{t (ms), m (MIDI or null)}] for the whole item.
 //  scoreJump   a leap (third, fifth, octave): how fast the voice lands within 25 cents of b, how far
 //              it shoots past, and how fast the note settles
 //  scoreSlide  a glide from a to b: how even and smooth the line is, and where it ends
-//  scoreBreak  a jump across the chest/head break: does the voice crack (flip or cut out)
 // The reference may be sung an octave away: both notes are moved by the same number of octaves.
 var INTERVAL_NAMES = { 1: 'semitone', 2: 'whole tone', 3: 'minor third', 4: 'major third', 5: 'fourth', 6: 'tritone', 7: 'fifth', 8: 'minor sixth', 9: 'major sixth', 10: 'minor seventh', 11: 'major seventh', 12: 'octave' };
 function intervalName(st) { return INTERVAL_NAMES[Math.abs(Math.round(st))] || Math.abs(Math.round(st)) + ' semitones'; }
@@ -1410,49 +1408,13 @@ function scoreSlide(samples, a, b) {
   return out;
 }
 
-// Bonus round: a jump from chest voice up across the break into head voice. A crack is the voice
-// doing something nobody asked for: a sudden flip of 1.5 semitones or more away from the note
-// (outside the jump itself, or a yodel-like leap far past the top note), or the sound cutting out
-// for 0.1 to 0.6 s in the middle of a note or for most of the way up. Each crack takes 40 off 100;
-// a shaky top note (over 45 cents of spread) or one that ends more than 50 cents off takes 15 each,
-// and a top note held for under half a second takes 40. Reaching within a semitone of the top note
-// counts as crossing. The bonus is up to 5 points on top of the test score.
-function scoreBreak(samples, a, b) {
-  var J = scoreJump(samples, a, b, { band: 1 });
-  var out = { kind: 'break', a: a, b: b, A: J.A, B: J.B, octave: J.octave, dir: J.dir, score: 0, bonus: 0, cracks: [] };
-  if (J.none) { out.none = true; out.verdict = 'not heard'; return out; }
-  if (J.noStart) { out.noStart = true; out.verdict = 'low note missing'; return out; }
-  if (J.missed) { out.missed = true; out.verdict = 'did not cross'; out.endErr = J.endErr; return out; }
-  var r = samples.filter(function (s) { return s.m != null; }), cracks = [];
-  var add = function (t, type) { if (!cracks.length || t - cracks[cracks.length - 1].t > 200) cracks.push({ t: t, type: type }); };
-  for (var i = 1; i < r.length; i++) {
-    var dt = r[i].t - r[i - 1].t, d = Math.abs(r[i].m - r[i - 1].m);
-    if (r[i].t > J.tLeave - 40 && r[i - 1].t < J.tLand + 40) continue;   // the jump itself
-    if (d > 1.5 && dt < 130) add(r[i].t, 'flip');
-    else if (dt >= 100 && dt <= 600) add(r[i - 1].t, 'cut');
-  }
-  if (J.gap) add(J.tLeave, 'cut');
-  if (J.over > 150) add(J.tLand, 'flip');
-  cracks.sort(function (x, y) { return x.t - y.t; });
-  var held = r.filter(function (s) { return s.t >= J.tLand + 250 && Math.abs(s.m - J.B) < 1.5; }).map(function (s) { return s.m * 100; });
-  var spread = held.length > 8 ? stdev(held) : 0, unsteady = spread > 45, off = Math.abs(J.endErr) > 50, brief = held.length < 12;
-  out.cracks = cracks; out.spread = Math.round(spread); out.unsteady = unsteady; out.off = off; out.brief = brief; out.endErr = J.endErr;
-  out.tLeave = J.tLeave; out.tLand = J.tLand; out.landMs = J.landMs;
-  out.score = Math.max(0, 100 - 40 * cracks.length - (unsteady ? 15 : 0) - (off ? 15 : 0) - (brief ? 40 : 0));
-  out.bonus = Math.round(out.score / 20);
-  out.verdict = cracks.length ? (cracks.length === 1 ? 'one crack' : cracks.length + ' cracks') : brief ? 'top note too short' : unsteady ? 'shaky top note' : off ? (J.endErr > 0 ? 'no crack, sharp' : 'no crack, flat') : 'no crack';
-  return out;
-}
-
-// Where the voice usually flips from chest to head voice (falsetto for men), by voice type (MIDI).
-var BREAK_NOTES = { bass: 62, baritone: 64, tenor: 66, countertenor: 66, contralto: 65, 'mezzo-soprano': 67, soprano: 69 };
 // Long tone: an easy note to hold for each voice type, about a third of the way up its range (MIDI).
 var LONG_NOTES = { bass: 48, baritone: 52, tenor: 55, countertenor: 62, contralto: 60, 'mezzo-soprano': 64, soprano: 67 };
-// The notes of one run: three jumps (a third, a fifth, an octave), two slides (a fifth and an octave,
-// one up and one down) and the bonus jump across the break. zone {lo, hi}: where the notes may sit
-// (MIDI). brk: the break note; top: the highest note the singer has, if known. `last` is the previous
-// run's picks, so the next run starts its items on other notes whenever there is room.
-function pickTransitions(zone, brk, top, last, rnd) {
+// The notes of one run: two jumps (two different sizes out of a third, a fifth and an octave, one up
+// and one down) and two slides (a fifth and an octave, one up and one down). zone {lo, hi}: where
+// the notes may sit (MIDI). `last` is the previous run's picks [{a, iv}], so the next run uses another
+// pair of jumps and starts its items on other notes whenever there is room.
+function pickTransitions(zone, last, rnd) {
   rnd = rnd || Math.random; last = last || [];
   var lo = Math.round(zone.lo), hi = Math.round(zone.hi);
   if (hi - lo < 7) { var c = (lo + hi) / 2; lo = Math.round(c - 3.5); hi = lo + 7; }   // too narrow: open it to a fifth
@@ -1464,17 +1426,13 @@ function pickTransitions(zone, brk, top, last, rnd) {
     do { low = lo + Math.floor(rnd() * (span - iv + 1)); } while (prev && ++tries < 6 && (up ? low : low + iv) === prev.a);
     items.push({ kind: kind, a: up ? low : low + iv, b: up ? low + iv : low, name: intervalName(iv) + (up ? ' up' : ' down') });
   };
-  // jumps: never all in the same direction
-  var ups = [rnd() < 0.5, rnd() < 0.5, rnd() < 0.5];
-  if (ups[0] === ups[1] && ups[1] === ups[2]) ups[Math.floor(rnd() * 3)] = !ups[0];
-  place('jump', rnd() < 0.5 ? 4 : 3, ups[0]); place('jump', 7, ups[1]); place('jump', 12, ups[2]);
-  var firstUp = rnd() < 0.5, bigFirst = rnd() < 0.5;
-  place('slide', bigFirst ? 12 : 7, firstUp); place('slide', bigFirst ? 7 : 12, !firstUp);
-  // the bonus: from a fourth below the break to a minor third above it, kept under the singer's top note
-  var bb = brk + 3;
-  if (top != null && bb > top - 1) bb = Math.max(brk + 1, top - 1);
-  if (top != null && bb > top) bb = top;
-  items.push({ kind: 'break', a: bb - 7, b: bb, name: 'across the break', brk: brk });
+  var third = rnd() < 0.5 ? 4 : 3, pairs = [[third, 7], [third, 12], [7, 12]];
+  var size = function (iv) { return iv <= 4 ? 3 : iv; };   // a minor and a major third count as the same size
+  var fresh = pairs.filter(function (p) { return !(last[0] && last[1] && size(last[0].iv) === size(p[0]) && size(last[1].iv) === size(p[1])); });
+  var pool = fresh.length ? fresh : pairs, pair = pool[Math.floor(rnd() * pool.length)], jumpUp = rnd() < 0.5;
+  place('jump', pair[0], jumpUp); place('jump', pair[1], !jumpUp);
+  var slideUp = rnd() < 0.5, bigFirst = rnd() < 0.5;
+  place('slide', bigFirst ? 12 : 7, slideUp); place('slide', bigFirst ? 7 : 12, !slideUp);
   return items;
 }
 
@@ -1665,7 +1623,7 @@ function toneWords(p) {
   return [colour, body, texture];
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJump: scoreJump, scoreSlide: scoreSlide, scoreBreak: scoreBreak, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, BREAK_NOTES: BREAK_NOTES, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJump: scoreJump, scoreSlide: scoreSlide, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -1841,6 +1799,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     });
     soundOn(g, oscs);
     eng.muteUntil = performance.now() + dur * 1000 + 250;
+    return sleep(dur * 1000 + 250);
+  }
+
+  // A demonstration of one move, in one unbroken tone: it holds note a, travels to note b in
+  // `travel` seconds (a quick step for a jump, a slow even glide for a slide), then holds b.
+  function playMove(a, b, hold, travel, tail) {
+    var c = ctx(); c.resume();
+    var t = c.currentTime + 0.03, dur = hold + travel + tail, g = c.createGain(), oscs = [];
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 0.05);
+    g.gain.setValueAtTime(0.28, t + dur - 0.15); g.gain.linearRampToValueAtTime(0, t + dur);
+    g.connect(c.destination);
+    [[1, 'triangle', 1], [2, 'sine', 0.3], [3, 'sine', 0.12], [4, 'sine', 0.05]].forEach(function (p) {
+      var o = c.createOscillator(), og = c.createGain(); o.type = p[1]; og.gain.value = p[2];
+      o.frequency.setValueAtTime(p[0] * m2f(a), t); o.frequency.setValueAtTime(p[0] * m2f(a), t + hold);
+      o.frequency.exponentialRampToValueAtTime(p[0] * m2f(b), t + hold + travel);   // even in pitch, like a voice gliding
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05); oscs.push(o);
+    });
+    soundOn(g, oscs);
+    eng.muteUntil = performance.now() + dur * 1000 + 250;   // the mic must not hear it as singing
     return sleep(dur * 1000 + 250);
   }
 
@@ -2885,19 +2862,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   }
 
   // ---------- note transition ----------
-  // Six items in one run: three jumps, two slides, then the bonus jump across the break. Each item:
-  // the piano plays both notes, the singer holds the first, then moves to the second. The canvas shows
-  // a guide (where the voice should be at each moment) with the sung line on top; after each item the
-  // line stays up, coloured by what happened (see scoreJump / scoreSlide / scoreBreak in the core).
+  // Four items in one run: two jumps, then two slides. Each item: a demonstration tone plays the move
+  // (it holds the first note, then jumps or glides to the second at the speed the singer should use),
+  // then the singer does the same. The canvas shows a guide (where the voice should be at each moment)
+  // with the sung line on top; after each item the line stays up, coloured by what happened (see
+  // scoreJump / scoreSlide in the core).
   // The notes come from the tested range or the voice type, like Scale match.
-  var NT = { jump: { hold: 1600, total: 3800 }, slide: { hold: 1200, ramp: 2000, total: 4400 }, 'break': { hold: 1600, total: 4200 } };
-  var NT_KIND = { jump: 'Jump', slide: 'Slide', 'break': 'Bonus' };
-  var nt = { running: false, done: false, sung: false, token: 0, items: [], res: [], rec: [], idx: -1, phase: 'idle', ps: 0, plen: 1, trial: null };
-  function ntBreakNote() { var vt = voiceTypeFor(saved.use); return (vt && BREAK_NOTES[vt.name]) || 64; }
+  // hold: how long the first note is held; ramp: how long a slide takes; total: the whole item;
+  // demo: how long the demonstration holds the second note (it is cut shorter than the singer's turn)
+  var NT = { jump: { hold: 1600, total: 3800, demo: 1300 }, slide: { hold: 1200, ramp: 2000, total: 4400, demo: 800 } };
+  var NT_KIND = { jump: 'Jump', slide: 'Slide' }, NT_STEP = 70;   // the demonstration takes 70 ms over a jump
+  var nt = { running: false, done: false, sung: false, token: 0, items: [], res: [], rec: [], idx: -1, phase: 'idle', ps: 0, plen: 1, trial: null, demo: null };
   function ntNew() {
-    nt.items = pickTransitions(scaleZone(), ntBreakNote(), saved.use ? saved.use.hi : null, store.get('pitchlab.trans.last'));
-    store.set('pitchlab.trans.last', nt.items.map(function (it) { return { a: it.a }; }));
-    nt.res = []; nt.rec = []; nt.sung = false; nt.idx = -1; nt.trial = null;
+    nt.items = pickTransitions(scaleZone(), store.get('pitchlab.trans.last'));
+    store.set('pitchlab.trans.last', nt.items.map(function (it) { return { a: it.a, iv: Math.abs(it.b - it.a) }; }));
+    nt.res = []; nt.rec = []; nt.sung = false; nt.idx = -1; nt.trial = null; nt.demo = null;
   }
   function ntPhase(p, len, label) {
     nt.phase = p; nt.ps = performance.now(); nt.plen = len || 1;
@@ -2908,11 +2887,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   function ntTarget(it, on) {
     $('ntTarget').innerHTML = it ? '<span' + (on !== 1 ? ' class="on"' : '') + '>' + noteName(it.a) + '</span><i>' + ntArrow(it) + '</i><span' + (on !== 0 ? ' class="on"' : '') + '>' + noteName(it.b) + '</span>' : '–';
   }
-  function ntClass(it, r) { var v = it.kind === 'break' ? r.bonus * 20 : r.score; return v >= 75 ? 'g' : v >= 50 ? 'w' : 'b'; }
+  function ntClass(r) { return r.score >= 75 ? 'g' : r.score >= 50 ? 'w' : 'b'; }
   function ntCards() {
     $('ntCards').innerHTML = nt.items.map(function (it, i) {
-      var r = nt.res[i], cls = 'nc' + (it.kind === 'break' ? ' bonus' : ''), s = '·', l = capital(it.name);
-      if (r) { cls += ' ' + ntClass(it, r); s = it.kind === 'break' ? '+' + r.bonus : r.score; l = r.verdict; }
+      var r = nt.res[i], cls = 'nc', s = '·', l = capital(it.name);
+      if (r) { cls += ' ' + ntClass(r); s = r.score; l = r.verdict; }
       if (i === nt.idx && !r) cls += ' now';
       return '<div class="' + cls + '"><div class="k">' + NT_KIND[it.kind] + '</div><div class="n">' + noteName(it.a) + ' ' + ntArrow(it) + ' ' + noteName(it.b) + '</div><div class="s">' + s + '</div><div class="l">' + l + '</div></div>';
     }).join('');
@@ -2927,11 +2906,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     var best = pbGet('trans');
     ntNew(); ntCards(); ntPhase('idle'); ntTarget(nt.items[0]);
     $('ntStart').textContent = 'Start'; $('ntFinal').hidden = true;
-    $('ntMsg').textContent = (best != null ? 'Your personal best: ' + best + ' out of 100. ' : '') + 'Press start. You hear two notes: hold the first, then jump (or slide) to the second when the line reaches the step. You can sing them an octave lower or higher.';
+    $('ntMsg').textContent = (best != null ? 'Your personal best: ' + best + ' out of 100. ' : '') + 'Press start. First you hear how each move should sound, then you sing it the same way: hold the first note, then jump or slide to the second. You can sing an octave lower or higher.';
     if (!eng.on) renderTrans(performance.now());
   }
   function ntStop(msg) {
-    nt.token++; nt.running = false; nt.idx = -1; nt.trial = null; ntPhase('idle'); $('ntStart').textContent = 'Start'; ntCards(); ntTarget(nt.items[0]);
+    nt.token++; nt.running = false; nt.idx = -1; nt.trial = null; nt.demo = null; ntPhase('idle'); $('ntStart').textContent = 'Start'; ntCards(); ntTarget(nt.items[0]);
     if (msg) $('ntMsg').textContent = msg;
   }
   // one sentence on what happened in an item
@@ -2957,39 +2936,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
         'went back': 'The line turned back on the way. Keep moving in one direction.', 'shaky': 'The line shook on the way. Steady air and a relaxed throat smooth it out.',
         'ended flat': 'A good glide, but it ended ' + ntCents(r.endErr) + '.', 'ended sharp': 'A good glide, but it ended ' + ntCents(r.endErr) + '.', 'smooth': r.glide >= 0.9 ? 'An even, steady line that ends on the note.' : 'A mostly even line that ends on the note. Travel at one steady speed for full marks.' }[r.verdict] || '');
     }
-    if (r.missed) return 'You did not reach the top note, so the break was not crossed. No bonus points this time.';
-    var n = r.cracks.length, flips = r.cracks.filter(function (c) { return c.type === 'flip'; }).length, cuts = n - flips;
-    if (n) return 'Your voice cracked ' + (n === 1 ? 'once' : n + ' times') + ': ' + [flips ? (flips === 1 ? 'a sudden flip in pitch' : flips + ' sudden flips in pitch') : '', cuts ? (cuts === 1 ? 'the sound cut out for a moment' : 'the sound cut out ' + cuts + ' times') : ''].filter(Boolean).join(' and ') + '. Go up lighter and a little quieter, and let the sound thin out into head voice instead of pushing your chest voice up.';
-    return 'No crack: you crossed your break cleanly.' + (r.brief ? ' Hold the top note longer for the full bonus.' : r.unsteady ? ' The top note was shaky, though.' : r.off ? ' The top note was ' + ntCents(r.endErr) + ', though.' : '');
+    return '';
   }
   async function ntRun() {
     if (!eng.on && !(await startMic())) return;
     var tok = ++nt.token;
     if (nt.sung || !nt.items.length) ntNew();
-    nt.running = true; nt.done = false; nt.res = []; nt.rec = []; nt.idx = -1; nt.trial = null;
+    nt.running = true; nt.done = false; nt.res = []; nt.rec = []; nt.idx = -1; nt.trial = null; nt.demo = null;
     $('ntFinal').hidden = true; $('ntStart').textContent = 'Stop';
     $('ntPhase').scrollIntoView({ block: 'start', behavior: 'smooth' });   // keep the guide on screen on a phone
-    preloadPiano([].concat.apply([], nt.items.map(function (it) { return [it.a, it.b]; })));
     for (var i = 0; i < nt.items.length; i++) {
-      var it = nt.items[i], T = NT[it.kind], prev = nt.items[i - 1];
+      var it = nt.items[i], T = NT[it.kind], prev = nt.items[i - 1], slide = it.kind === 'slide';
       nt.idx = i; nt.trial = null; ntCards(); ntTarget(it);
-      ntPhase('listen', 2100);
-      $('ntMsg').textContent = (i === 0 ? 'Part 1: jumps. ' : it.kind === 'slide' && prev.kind !== 'slide' ? 'Part 2: slides. ' : it.kind === 'break' ? 'Bonus round. ' : '')
-        + (it.kind === 'slide' ? 'Listen to the two notes. You will glide slowly from the first to the second.' : it.kind === 'break' ? 'Listen. You start in your normal chest voice and jump up into a light head voice.' : 'Listen to the two notes.');
-      await playPiano(it.a, 0.7); if (tok !== nt.token) return;
-      await playPiano(it.b, 0.7); if (tok !== nt.token) return;
-      var t0 = performance.now() + 150;   // the mic stays shut a moment longer than the piano note
+      // the demonstration: one tone that does the move, at the same times and speed as the guide
+      var travel = slide ? T.ramp : NT_STEP, demoLen = T.hold + travel + T.demo;
+      ntPhase('listen', demoLen + 250);
+      $('ntMsg').textContent = (i === 0 ? 'Part 1: jumps. ' : slide && prev.kind !== 'slide' ? 'Part 2: slides. ' : '')
+        + (slide ? 'Listen: the sound holds ' + noteName(it.a) + ', then glides slowly to ' + noteName(it.b) + '. Glide at the same speed.' : 'Listen: the sound holds ' + noteName(it.a) + ', then jumps straight to ' + noteName(it.b) + '.');
+      nt.demo = { t0: performance.now() + 30, it: it, T: T, len: demoLen };
+      await playMove(it.a, it.b, T.hold / 1000, travel / 1000, T.demo / 1000); if (tok !== nt.token) return;
+      nt.demo = null;
+      var t0 = performance.now() + 150;   // the mic stays shut a moment longer than the sound
       nt.trial = { t0: t0, it: it, T: T };
-      ntTarget(it, 0); ntPhase('sing', T.total + 150, 'Sing ' + noteName(it.a));
-      $('ntMsg').textContent = 'Hold ' + noteName(it.a) + (it.kind === 'slide' ? ', then glide when the guide starts to move.' : ', then jump when the line reaches the step.');
+      ntTarget(it, 0); ntPhase('sing', T.total + 150, 'Your turn: sing ' + noteName(it.a));
+      $('ntMsg').textContent = 'Hold ' + noteName(it.a) + (slide ? ', then glide when the guide starts to move.' : ', then jump when the line reaches the step.');
       await sleep(150 + T.hold); if (tok !== nt.token) return;
-      ntTarget(it, 1); $('ntPhase').textContent = it.kind === 'slide' ? 'Slide to ' + noteName(it.b) : 'Jump to ' + noteName(it.b);
-      $('ntMsg').textContent = it.kind === 'slide' ? 'Glide evenly, pass through every pitch, and hold ' + noteName(it.b) + ' at the end.' : it.kind === 'break' ? 'Light and easy up to ' + noteName(it.b) + ', and hold it.' : 'Straight to ' + noteName(it.b) + ', and hold it still.';
+      ntTarget(it, 1); $('ntPhase').textContent = slide ? 'Slide to ' + noteName(it.b) : 'Jump to ' + noteName(it.b);
+      $('ntMsg').textContent = slide ? 'Glide evenly, pass through every pitch, and hold ' + noteName(it.b) + ' at the end.' : 'Straight to ' + noteName(it.b) + ', and hold it still.';
       await sleep(T.total - T.hold + 170); if (tok !== nt.token) return;   // read the line a moment later, so late corrections count
       var samples = eng.trail.filter(function (s) { return s.t >= t0 && s.t <= t0 + T.total; }).map(function (s) { return { t: s.t - t0, m: s.m }; });
-      var r = it.kind === 'jump' ? scoreJump(samples, it.a, it.b) : it.kind === 'slide' ? scoreSlide(samples, it.a, it.b) : scoreBreak(samples, it.a, it.b);
+      var r = slide ? scoreSlide(samples, it.a, it.b) : scoreJump(samples, it.a, it.b);
       nt.res.push(r); nt.rec.push(samples); nt.trial.res = r; nt.trial.samples = samples; ntCards(); ntTarget(it);
-      ntPhase('rest', 2200, it.kind === 'break' ? 'Bonus +' + r.bonus : 'Scored ' + r.score); $('ntMsg').textContent = ntLine(it, r);
+      ntPhase('rest', 2200, 'Scored ' + r.score); $('ntMsg').textContent = ntLine(it, r);
       await sleep(2200); if (tok !== nt.token) return;
     }
     nt.running = false; nt.sung = true; nt.idx = -1; nt.trial = null; ntPhase('idle'); $('ntStart').textContent = 'Try again'; ntTarget(null);
@@ -2998,7 +2976,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   $('ntStart').onclick = function () { if (nt.running) { stopSound(); ntStop('Stopped.'); } else ntRun(); };
 
   // The guide and the sung line of one item.
-  // o: { it, T, samples: [{t (ms from the start of the item), m}], res (once scored), now (ms, live), full (show the whole item) }
+  // o: { it, T, samples: [{t (ms from the start of the item), m}], res (once scored), now (ms, live), full (show the whole item),
+  //      demo (ms into the demonstration: the guide lights up as far as the sound has got) }
   function drawTransit(cv, o) {
     var F = fit(cv), g = F.g, w = F.w, h = F.h, padL = 44, padR = 8, it = o.it, T = o.T, res = o.res, samples = o.samples || [];
     g.clearRect(0, 0, w, h);
@@ -3040,7 +3019,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
         if (p.t < res.tLeave) return C.sky;
         if (p.t < res.tLand) return C.coral;
         if (it.kind === 'jump') return res.tSettle != null && p.t >= res.tSettle ? C.good : C.warn;
-        return Math.abs(p.m - B) <= (it.kind === 'break' ? 0.5 : 0.25) ? C.good : C.warn;
+        return Math.abs(p.m - B) <= 0.25 ? C.good : C.warn;
       }
       var d = Math.abs(p.m - guide(p.t)) * 100; return d < 25 ? C.good : d < 60 ? C.warn : C.coral;
     };
@@ -3051,17 +3030,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
       if (prev && p.t - prev.t < 130) { g.strokeStyle = col({ t: (prev.t + p.t) / 2, m: p.m }); g.beginPath(); g.moveTo(x(prev.t), y(cl(prev.m))); g.lineTo(x(p.t), y(cl(p.m))); g.stroke(); }
       prev = p;
     });
-    if (res && res.cracks) res.cracks.forEach(function (c) {   // each crack: a red ring on the line
-      var near = null; samples.forEach(function (p) { if (p.m != null && (!near || Math.abs(p.t - c.t) < Math.abs(near.t - c.t))) near = p; });
-      g.strokeStyle = C.bad; g.lineWidth = 2.5; g.beginPath(); g.arc(x(c.t), y(cl(near ? near.m : B)), 9, 0, 2 * Math.PI); g.stroke();
-    });
+    if (o.demo != null) {   // the demonstration: the guide lights up behind the playhead
+      var dt = Math.max(0, Math.min(o.demo, T.total)), step = it.kind === 'slide' ? end : T.hold;
+      g.strokeStyle = C.sky; g.lineWidth = 4; g.beginPath(); g.moveTo(x(0), y(A));
+      g.lineTo(x(Math.min(dt, T.hold)), y(A));
+      if (dt > T.hold) g.lineTo(x(Math.min(dt, step)), y(it.kind === 'slide' ? guide(Math.min(dt, step)) : B));
+      if (dt > step) g.lineTo(x(dt), y(B));
+      g.stroke();
+      g.strokeStyle = C.fg; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(dt), 4); g.lineTo(x(dt), h - 4); g.stroke();
+    }
     if (o.now != null && o.now >= 0 && o.now <= T.total) { g.strokeStyle = C.fg; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(o.now), 4); g.lineTo(x(o.now), h - 4); g.stroke(); }
     if (o.note) { g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillText(o.note, w - 10, h - 8); g.textAlign = 'left'; }
   }
   function renderTrans(now) {
     var tr = nt.trial, it = tr ? tr.it : nt.items[nt.idx >= 0 ? nt.idx : 0];
     if (it && !$('v-trans').hidden) {
-      if (tr) drawTransit($('cTrans'), { it: it, T: tr.T, res: tr.res, full: true, now: tr.res ? null : now - tr.t0,
+      if (nt.demo) drawTransit($('cTrans'), { it: it, T: nt.demo.T, demo: Math.min(now - nt.demo.t0, nt.demo.len), note: 'Listen first' });
+      else if (tr) drawTransit($('cTrans'), { it: it, T: tr.T, res: tr.res, full: true, now: tr.res ? null : now - tr.t0,
         samples: tr.samples || eng.trail.filter(function (s) { return s.t >= tr.t0; }).map(function (s) { return { t: s.t - tr.t0, m: s.m }; }) });
       else drawTransit($('cTrans'), { it: it, T: NT[it.kind], note: nt.running ? '' : 'Your pitch line is drawn over this guide' });
     }
@@ -3077,12 +3062,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   }
   function ntFinish() {
     var idx = function (kind) { return nt.items.map(function (it, i) { return it.kind === kind ? i : -1; }).filter(function (i) { return i >= 0; }); };
-    var ji = idx('jump'), si = idx('slide'), bi = idx('break')[0], main = ji.concat(si);
+    var ji = idx('jump'), si = idx('slide'), main = ji.concat(si);
     if (main.every(function (i) { return nt.res[i].none; })) { $('ntMsg').textContent = 'No singing was heard. Check that the mic level bar moves when you sing, then try again.'; return; }
     nt.done = true;
     var avg = function (list) { return Math.round(mean(list.map(function (i) { return nt.res[i].score; }))); };
-    var jAvg = avg(ji), sAvg = avg(si), base = avg(main), B = nt.res[bi], bonus = B ? B.bonus : 0, total = Math.min(100, base + bonus), pbr = pbSet('trans', total);
-    $('ntMsg').textContent = 'Score: ' + total + ' out of 100' + (total > base ? ' (' + base + ' plus ' + (total - base) + ' bonus).' : '.');
+    var jAvg = avg(ji), sAvg = avg(si), total = avg(main), pbr = pbSet('trans', total);
+    $('ntMsg').textContent = 'Score: ' + total + ' out of 100, the average of the ' + main.length + ' moves.';
     // what to work on, from the jumps that were measured
     var jm = ji.map(function (i) { return nt.res[i]; }).filter(function (r) { return r.landMs != null; }), tips = [];
     if (jm.length) {
@@ -3102,13 +3087,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     var metrics = function (it, r) {
       if (r.none || r.noStart || r.missed || r.short) return '';
       if (it.kind === 'jump') return '<div class="ntm">' + bar('Landing', ntSec(r.landMs), r.L) + bar('Overshoot', r.over + '¢', r.O) + bar('Settling', r.settleMs == null ? 'never' : ntSec(r.settleMs), r.S) + '</div>';
-      if (it.kind === 'slide') return '<div class="ntm">' + bar('Glide time', ntSec(r.durMs), r.pace) + bar('Evenness', Math.round(100 * r.glide / Math.max(0.01, r.pace)) + '%', r.glide / Math.max(0.01, r.pace)) + bar('Ending', (r.endErr > 0 ? '+' : r.endErr < 0 ? '−' : '') + Math.abs(r.endErr) + '¢', r.end) + '</div>';
-      return '<div class="ntm">' + bar('Cracks', String(r.cracks.length), 1 - 0.5 * r.cracks.length) + bar('Top note', '±' + r.spread + '¢', r.brief ? 0.3 : 1 - (r.spread - 15) / 60) + bar('Ending', (r.endErr > 0 ? '+' : r.endErr < 0 ? '−' : '') + Math.abs(r.endErr) + '¢', 1 - (Math.abs(r.endErr) - 25) / 75) + '</div>';
+      return '<div class="ntm">' + bar('Glide time', ntSec(r.durMs), r.pace) + bar('Evenness', Math.round(100 * r.glide / Math.max(0.01, r.pace)) + '%', r.glide / Math.max(0.01, r.pace)) + bar('Ending', (r.endErr > 0 ? '+' : r.endErr < 0 ? '−' : '') + Math.abs(r.endErr) + '¢', r.end) + '</div>';
     };
     var count = { jump: 0, slide: 0 };
     var items = nt.items.map(function (it, i) {
-      var r = nt.res[i], label = it.kind === 'break' ? 'Bonus round' : NT_KIND[it.kind] + ' ' + (++count[it.kind]);
-      return '<div class="ntitem"><div class="head"><div><small>' + label + ' · ' + it.name + '</small><b>' + noteName(it.a) + ' ' + ntArrow(it) + ' ' + noteName(it.b) + '</b></div><span class="sc ' + ntClass(it, r) + '">' + (it.kind === 'break' ? '+' + r.bonus : r.score) + '</span></div>'
+      var r = nt.res[i], label = NT_KIND[it.kind] + ' ' + (++count[it.kind]);
+      return '<div class="ntitem"><div class="head"><div><small>' + label + ' · ' + it.name + '</small><b>' + noteName(it.a) + ' ' + ntArrow(it) + ' ' + noteName(it.b) + '</b></div><span class="sc ' + ntClass(r) + '">' + r.score + '</span></div>'
         + (r.none ? '' : '<canvas class="ntplot" data-i="' + i + '" role="img" aria-label="Pitch line of ' + label.toLowerCase() + ': ' + r.verdict + '"></canvas>') + metrics(it, r) + '<p>' + ntLine(it, r) + '</p></div>';
     }).join('');
     var key = function (c, t) { return '<span><i style="background:' + c + '"></i>' + t + '</span>'; };
@@ -3116,9 +3100,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
       + '<div><h3>' + (total >= 90 ? 'Clean, confident moves' : total >= 75 ? 'Smooth mover' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><div class="parts">'
       + part('Jumps', jAvg, 100, 'The average of your ' + ji.length + ' jumps: landing speed (40%), overshoot (30%) and settling (30%).')
       + part('Slides', sAvg, 100, 'The average of your ' + si.length + ' slides: an even, unbroken glide that ends on the note.')
-      + (B ? part('Bonus: across the break', bonus, 5, B.none || B.noStart || B.missed ? 'Not completed this time.' : B.cracks.length ? 'Your voice cracked on the way into head voice.' : 'You crossed from chest voice to head voice without a crack.', true) : '') + '</div>'
+      + '</div>'
       + (tips.length ? '<ul class="tips" style="margin-top:12px"><li>' + tips.join('</li><li>') + '</li></ul>' : '')
-      + '<p class="muted" style="font-size:12px;margin-top:10px">Your score is the average of the three jumps and two slides, plus the bonus points, up to 100.</p></div>'
+      + '<p class="muted" style="font-size:12px;margin-top:10px">Your score is the average of the two jumps and two slides.</p></div>'
       + '<div><h3>Your pitch lines</h3><div class="ntkey">' + key(C.sky, 'on the first note') + key(C.coral, 'on the way') + key(C.warn, 'settling or off the note') + key(C.good, 'on the note') + '</div><div class="ntlist">' + items + '</div></div></div>';
     $('ntFinal').hidden = false; ntPlots();
     $('ntFinal').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
