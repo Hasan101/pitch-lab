@@ -2927,14 +2927,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   function exResult(html) { $('exResult').innerHTML = html; $('exResult').hidden = false; }
 
   // --- Long note: lock onto the first steady note, count until the voice stops or drifts away ---
+  // LONG_READY: the pause after the piano (ms). LONG_WAIT: how long the test waits for the singer to
+  // start (ms). LONG_MIN: a hold shorter than this (s) is a false start (a cough, a noise, the piano's
+  // echo), so it is not scored and the test keeps waiting.
+  var LONG_READY = 1800, LONG_WAIT = 20000, LONG_MIN = 2;
+  var LONG_SING = 'Sing this note (or any comfortable note) and hold it as long as you can.';
   async function exLong(tok) {
     var ref = longNote().note;
     ex.target = ref; $('exBig').textContent = noteName(ref);
     exPhase('listen', 1500); $('exMsg').textContent = 'Listen to the note, then take a deep breath.';
     await playPiano(ref, 1.5);
     if (tok !== ex.token) return;
-    ex.ln = { started: false, lock: null, t0: 0, lastOn: 0, cents: [], since: performance.now() };
-    exPhase('sing', 20000); $('exMsg').textContent = 'Sing this note (or any comfortable note) and hold it as long as you can.';
+    // A pause before listening: time to breathe in, and the piano must be completely gone first. Phone
+    // speakers and Bluetooth play late, and the mic would take the piano's tail for the singer's note.
+    var gap = LONG_READY + Math.min(600, ((eng.ctx && eng.ctx.outputLatency) || 0) * 1000);
+    exPhase('ready', gap, 'Get ready'); $('exMsg').textContent = 'Take a deep breath…';
+    eng.muteUntil = Math.max(eng.muteUntil, performance.now() + gap);
+    await sleep(gap);
+    if (tok !== ex.token) return;
+    ex.ln = { ref: ref, started: false, lock: null, t0: 0, lastOn: 0, cents: [], since: performance.now() };
+    exPhase('sing', LONG_WAIT); $('exMsg').textContent = LONG_SING;
   }
   eng.subs.push(function (m, now) {
     if (!ex.running || ex.kind !== 'long' || ex.phase !== 'sing' || !ex.ln) return;
@@ -2947,13 +2959,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
         var md = median(v);
         if (v.every(function (x) { return Math.abs(x - md) <= 1; })) { L.started = true; L.lock = md; L.t0 = w[0].t; L.lastOn = now; ex.target = Math.round(md); $('exBig').textContent = noteName(md); }
       }
-      if (!L.started && now - L.since > 10000) exStop('No steady note heard. Sing a bit louder and hold one note.');
+      if (!L.started && now - L.since > LONG_WAIT) exStop('No long note heard. Sing a bit louder and hold one note for at least ' + LONG_MIN + ' seconds.');
       return;
     }
     if (m != null && Math.abs(m - L.lock) <= 1) { L.lastOn = now; L.cents.push((m - L.lock) * 100); }
     var sec = (L.lastOn - L.t0) / 1000;
     $('exMsg').textContent = 'Holding ' + noteName(L.lock) + ': ' + sec.toFixed(1) + ' s. Keep going…';
-    if (now - L.lastOn > 400 || sec > 90) exLongFinish();
+    if (now - L.lastOn > 400 || sec > 90) {
+      if (sec >= LONG_MIN) { exLongFinish(); return; }
+      // too short to be a real try: forget it and wait for the singer again
+      L.started = false; L.lock = null; L.cents = []; L.since = now;
+      ex.target = L.ref; $('exBig').textContent = noteName(L.ref); exPhase('sing', LONG_WAIT);
+      $('exMsg').textContent = 'That was too short to count. Take a breath and try again when you are ready.';
+    }
   });
   function exLongFinish() {
     var L = ex.ln, sec = Math.max(0, (L.lastOn - L.t0) / 1000), wob = L.cents.length > 10 ? stdev(L.cents) : 0;
