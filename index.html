@@ -2085,7 +2085,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   // ---------- ranks ----------
   // Scores out of 100. Range uses octaves instead (RANGE_OCT, Hasan's steps).
   var RANKS = [
-    { name: 'Rookie', min: 0, hi: '#e6ebf2', base: '#9aa4b3', dark: '#4d5666', ink: '#20262f' },
+    { name: 'Rookie', min: 0, hi: '#e6ebf2', base: '#9aa4b3', dark: '#4d5666', ink: '#20262f', line: '#5d8a72' },   // line: a flat card outline, no shine (the green of the Rookie banner)
     { name: 'Bronze', min: 40, hi: '#ffd6ae', base: '#c47b42', dark: '#6b3612', ink: '#351704' },
     { name: 'Silver', min: 60, hi: '#ffffff', base: '#c3ccd9', dark: '#667387', ink: '#28313e' },
     { name: 'Gold', min: 75, hi: '#fff7bf', base: '#f2b72a', dark: '#955a00', ink: '#462900' },
@@ -2253,7 +2253,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   // outline a card in the colours of the overall rank (a plain line until there is one)
   function rankLine(el) {
     var r = overallRank(), i = RANKS.indexOf(r);
-    ['hi', 'base', 'dark'].forEach(function (k) { if (r) el.style.setProperty('--r-' + k, r[k]); else el.style.removeProperty('--r-' + k); });
+    ['hi', 'base', 'dark'].forEach(function (k) { if (r) el.style.setProperty('--r-' + k, r.line || r[k]); else el.style.removeProperty('--r-' + k); });
     el.classList.toggle('ranked', !!r); el.classList.toggle('glow', i >= 3 && i < RANKS.length - 1); el.classList.toggle('master', i === RANKS.length - 1);
   }
   function drawProfile() {
