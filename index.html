@@ -1677,25 +1677,80 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   // ---------- audio engine ----------
-  var eng = { ctx: null, an: null, buf: null, on: false, muteUntil: 0, hist: [], trail: [], subs: [] };
-  function ctx() { if (!eng.ctx) eng.ctx = new (window.AudioContext || window.webkitAudioContext)(); return eng.ctx; }
+  var eng = { ctx: null, an: null, buf: null, on: false, muteUntil: 0, hist: [], trail: [], subs: [], want: false, bad: null, gen: 0, fixes: 0 };
+  function ctx() {
+    if (eng.ctx && eng.ctx.state === 'closed') eng.ctx = null;
+    if (!eng.ctx) { eng.ctx = new (window.AudioContext || window.webkitAudioContext)(); eng.ctx.onstatechange = micCheckSoon; }
+    return eng.ctx;
+  }
+  // A context that is running. A browser can suspend the context while the page sits unused, and
+  // sometimes leaves it frozen for good (after the computer sleeps): that one is replaced by a new one.
+  async function liveCtx(wait) {
+    var c = ctx(), frozen = eng.frozen; eng.frozen = false;
+    if (!frozen && c.state !== 'running') { try { await Promise.race([c.resume(), sleep(wait)]); } catch (e) { } }
+    if (frozen || c.state !== 'running') {
+      c.onstatechange = null; eng.ctx = null; liveSound.length = 0; try { c.close(); } catch (e) { }
+      c = ctx(); if (c.state !== 'running') { try { await Promise.race([c.resume(), sleep(wait)]); } catch (e) { } }
+    }
+    return c;
+  }
 
-  async function startMic() {
-    $('micErr').hidden = true;
+  // ---------- microphone ----------
+  // The microphone can stop behind the page's back: the browser ends or mutes it while the tab is in
+  // the background, the computer sleeps, the screen locks, or the device changes. So the page (1)
+  // lets the microphone go when the tab has been hidden for a minute, (2) checks it whenever you come
+  // back and whenever a test starts, and (3) watches the incoming sound while it runs. A microphone
+  // that stopped is opened again, without a reload.
+  function micTrack() { return eng.stream ? eng.stream.getAudioTracks()[0] : null; }
+  function micOk() {
+    var tr = micTrack();
+    return !!(eng.on && !eng.bad && tr && tr.readyState === 'live' && !tr.muted && eng.ctx && eng.ctx.state === 'running');
+  }
+  function micUi() {
+    var on = eng.on;
+    $('micDot').classList.toggle('on', on); $('micBtn').classList.toggle('on', on);
+    $('micLabel').textContent = on ? 'Listening' : eng.want ? 'Microphone paused. Tap the microphone button to turn it back on.' : 'Microphone is off';
+    var tip = on ? 'Microphone is on' : 'Turn on microphone'; $('micBtn').setAttribute('aria-label', tip); $('micBtn').title = tip;
+    if (!on) $('lvl').style.width = '0%';
+  }
+  function closeMic() {
+    eng.gen++; eng.on = false; if (eng.bad === 'ctx') eng.frozen = true; eng.bad = null;
+    if (eng.stream) eng.stream.getTracks().forEach(function (t) { t.onended = t.onmute = null; try { t.stop(); } catch (e) { } });
+    try { if (eng.src) eng.src.disconnect(); } catch (e) { }
+    eng.src = eng.stream = null;
+    micUi();
+  }
+  var micOpening = null;
+  // quiet: opened by the page itself (not by a tap), so it must not show an error or wait long
+  function startMic(quiet) {
+    if (!micOpening) micOpening = openMic(quiet).then(function (ok) { micOpening = null; return ok; });
+    return micOpening;
+  }
+  async function openMic(quiet) {
+    if (!quiet) $('micErr').hidden = true;
+    var stream = null;
     try {
-      var c = ctx(); await c.resume();
+      if (eng.on) closeMic();
+      var c = await liveCtx(quiet ? 1500 : 4000);
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'Unsupported' };
-      var stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (quiet && (c.state !== 'running' || document.hidden)) throw { name: 'NotReady' };
       var src = c.createMediaStreamSource(stream);
       var an = c.createAnalyser(); an.fftSize = 16384; /* ~340 ms at 48 kHz (170 ms even at 96 kHz); the detector reads the newest ~140 ms */ src.connect(an);
       eng.src = src; eng.stream = stream; // keep the graph referenced
-      eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.trail = []; eng.tracker = new PitchTracker(); eng.gate = new VoiceGate(c.sampleRate); eng.lastT = 0;
-      eng.breaks = new BreakTracker(); eng.breaks.whistleFloor = REG_CTX.whistleFloor;
-      $('micDot').classList.add('on'); $('micLabel').textContent = 'Listening'; $('micBtn').classList.add('on'); $('micBtn').setAttribute('aria-label', 'Microphone is on'); $('micBtn').title = 'Microphone is on';
+      var tr = stream.getAudioTracks()[0]; if (tr) { tr.onended = micCheckSoon; tr.onmute = micCheckSoon; }
+      eng.an = an; eng.buf = new Float32Array(an.fftSize); eng.on = true; eng.want = true; eng.bad = null;
+      if (!eng.trail) eng.trail = [];
+      eng.tracker = new PitchTracker(); eng.gate = new VoiceGate(c.sampleRate); eng.lastT = 0; eng.zeroMs = 0; eng.stallMs = 0; eng.ctT = -1;
+      if (!eng.breaks) eng.breaks = new BreakTracker(); eng.breaks.whistleFloor = REG_CTX.whistleFloor;
+      micUi();
       $('tunerHint').textContent = 'Sing or hum any note. The line shows your pitch over the last 6 seconds; dashed lines are the notes of the scale.';
-      requestAnimationFrame(loop);
+      var gen = ++eng.gen; requestAnimationFrame(function () { loop(gen); });
       return true;
     } catch (e) {
+      if (stream) stream.getTracks().forEach(function (t) { try { t.stop(); } catch (x) { } });
+      micUi();
+      if (quiet) return false;
       var msg;
       if (e && e.name === 'NotAllowedError') msg = 'The microphone was blocked. If you are viewing this inside Claude, the page is not allowed to use the mic there: open the standalone <b>pitch-lab.html</b> file in Chrome or Safari instead, or use <b>Analyze a clip</b> with a voice memo. In a normal browser tab, allow the mic in the address bar and try again.';
       else if (e && e.name === 'NotFoundError') msg = 'No microphone was found on this device.';
@@ -1704,15 +1759,70 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
       return false;
     }
   }
-  $('micBtn').onclick = function () { if (!eng.on) startMic(); };
+  // Called from a tap (a test's Start button, the microphone button): a working microphone is kept,
+  // one that stopped is opened again.
+  async function ensureMic() {
+    if (micOpening) await micOpening;
+    if (micOk()) return true;
+    if (eng.on && !eng.bad && eng.ctx && eng.ctx.state !== 'running') {   // often the context only needs waking
+      try { await Promise.race([eng.ctx.resume(), sleep(1000)]); } catch (e) { }
+      if (micOk()) return true;
+    }
+    return startMic();
+  }
+  $('micBtn').onclick = function () { ensureMic(); };
 
-  function loop() {
-    if (!eng.on) return;
+  // May the page open the microphone by itself? Only when that cannot bring up a permission prompt.
+  async function micGranted() {
+    try { return (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) { return false; }
+  }
+  var micChecking = false, micCheckTimer = 0, micHideTimer = 0;
+  // Not from a tap: repair the microphone if it stopped while it should be on.
+  async function micCheck() {
+    if (!eng.want || document.hidden || micOpening || micChecking) return;
+    if (micOk()) return;
+    micChecking = true;
+    try {
+      if (eng.on && !eng.bad && eng.ctx && eng.ctx.state !== 'running') {
+        try { await Promise.race([eng.ctx.resume(), sleep(1000)]); } catch (e) { }
+        if (micOk()) return;
+      }
+      var may = eng.fixes < 3 && await micGranted();
+      if (!may && eng.bad === 'silent') return;   // only a guess, and opening it again could bring up a prompt: wait for a tap
+      if (eng.on) closeMic();
+      if (may) { eng.fixes++; await startMic(true); }
+    } finally { micChecking = false; }
+  }
+  function micCheckSoon() { clearTimeout(micCheckTimer); micCheckTimer = setTimeout(micCheck, 400); }
+  document.addEventListener('visibilitychange', function () {
+    clearTimeout(micHideTimer);
+    if (document.hidden) micHideTimer = setTimeout(function () { if (document.hidden && eng.on) closeMic(); }, 60000);   // away for a minute: let the microphone go
+    else { eng.fixes = 0; micCheckSoon(); }
+  });
+  window.addEventListener('focus', micCheckSoon);
+  window.addEventListener('pageshow', micCheckSoon);
+
+  function loop(gen) {
+    if (!eng.on || gen !== eng.gen) return;
+    requestAnimationFrame(function () { loop(gen); });   // first, so one bad frame can never stop the microphone
     var now = performance.now();
     eng.an.getFloatTimeDomainData(eng.buf);
     var sr = eng.ctx.sampleRate, win = eng.buf.subarray(eng.buf.length - Math.round(sr * 0.14));
     var level = rms(win.subarray(win.length - Math.round(sr * 0.05)));
     $('lvl').style.width = Math.min(100, level * 600) + '%';
+    // Watch for a microphone that died without saying so. A live microphone nearly always has a
+    // little noise, so 3 seconds of exact zeros means the input probably stopped; a clock that stands
+    // still means the audio context froze. Either way it is opened again. If a fresh microphone is
+    // just as silent, this microphone simply sends zeros when it is quiet, and it is left alone.
+    var dt = eng.lastT ? Math.min(100, now - eng.lastT) : 0, ct = eng.ctx.currentTime;
+    if (eng.lastT && now - eng.lastT > 30000) micCheckSoon();   // the page was asleep or hidden for a while
+    eng.zeroMs = level === 0 ? eng.zeroMs + dt : 0;
+    eng.stallMs = ct === eng.ctT ? eng.stallMs + dt : 0; eng.ctT = ct;
+    if (level > 0) { eng.fixes = 0; eng.zeroTried = false; if (eng.bad === 'silent') eng.bad = null; }
+    if (!eng.bad && eng.stallMs > 1500) { eng.bad = 'ctx'; micCheckSoon(); }
+    else if (!eng.bad && !eng.zeroOk && eng.zeroMs > 3000) {
+      if (eng.zeroTried) eng.zeroOk = true; else { eng.zeroTried = true; eng.bad = 'silent'; micCheckSoon(); }
+    }
     // pYIN candidates -> HMM tracker. The tracker returns its best path for the last few frames,
     // so the newest part of the line can be corrected once more evidence has arrived.
     var cands = level > 0.003 && now > eng.muteUntil ? pyinCandidates(win, sr) : [];
@@ -1733,7 +1843,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     while (eng.trail.length && eng.trail[0].t < now - 8000) eng.trail.shift();
     eng.subs.forEach(function (fn) { fn(m, now); });
     render(now);
-    requestAnimationFrame(loop);
   }
 
   // ---------- piano note (to hear the lowest / highest note of your range) ----------
@@ -2218,7 +2327,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     return dir;
   }
   async function runGame() {
-    if (!eng.on && !(await startMic())) return;
+    if (!(await ensureMic())) return;
     var tok = ++game.token;
     game.running = true; game.notes = pickNotes(); game.results = []; game.idx = -1;
     $('gFinal').hidden = true; $('gStart').textContent = 'Stop'; $('gReplay').disabled = false;
@@ -2384,7 +2493,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     document.querySelectorAll('#rSteps li').forEach(function (li, i) { li.className = i === at ? 'on' : i < at ? 'done' : ''; });
   }
   $('rNext').onclick = async function () {
-    if (!eng.on && !(await startMic())) return;
+    if (!(await ensureMic())) return;
     var E = ends();
     if (rng.step === 'lo') {
       if (!E.lo) { $('rMsg').textContent = 'No note counted yet. Sing a low note and hold it steady on one note for 2 seconds.'; return; }
@@ -2577,7 +2686,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
       if (ex.kind === 'siren' && ex.phase === 'sing') { exSirenFinish(); return; }
       stopSound(); exStop('Stopped.'); return;
     }
-    if (!eng.on && !(await startMic())) return;
+    if (!(await ensureMic())) return;
     ex.running = true; $('exStart').textContent = ex.kind === 'siren' ? 'Done' : 'Stop'; $('exResult').hidden = true; $('exShuffle').disabled = true;
     var tok = ++ex.token;
     if (ex.kind === 'long') exLong(tok); else if (ex.kind === 'scale') exScale(tok); else exSiren(tok);
@@ -2774,7 +2883,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     if (msg) $('tqMsg').textContent = msg;
   }
   async function tqRun() {
-    if (!eng.on && !(await startMic())) return;
+    if (!(await ensureMic())) return;
     var tok = ++tq.token;
     tq.running = true; tq.done = false; tq.notes = tqNotes(); tq.res = []; tq.raw = []; tq.idx = -1;
     $('tqFinal').hidden = true; $('tqStart').textContent = 'Stop';
@@ -2963,7 +3072,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     return 'No crack: you crossed your break cleanly.' + (r.brief ? ' Hold the top note longer for the full bonus.' : r.unsteady ? ' The top note was shaky, though.' : r.off ? ' The top note was ' + ntCents(r.endErr) + ', though.' : '');
   }
   async function ntRun() {
-    if (!eng.on && !(await startMic())) return;
+    if (!(await ensureMic())) return;
     var tok = ++nt.token;
     if (nt.sung || !nt.items.length) ntNew();
     nt.running = true; nt.done = false; nt.res = []; nt.rec = []; nt.idx = -1; nt.trial = null;
