@@ -248,8 +248,8 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .rankline{--r-hi:#4a5a7a;--r-base:#33415c;--r-dark:#27334a;border:2px solid transparent;
   background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),color-mix(in srgb,var(--r-hi) 55%,var(--r-base)) 22%,var(--r-base) 45%,var(--r-shade,var(--r-dark)) 72%,var(--r-base)) border-box}
 .rankline.glow{box-shadow:0 0 16px -6px color-mix(in srgb,var(--r-base) 45%,transparent)}
-.rankline.master{box-shadow:0 0 16px -6px color-mix(in srgb,var(--r-base) 50%,transparent),inset 0 0 14px -9px color-mix(in srgb,var(--r-base) 60%,transparent);
-  background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),color-mix(in srgb,var(--r-hi) 55%,var(--r-base)) 20%,var(--r-base) 34%,var(--r-shade) 52%,var(--r-shade) 84%,var(--r-base)) border-box}
+.rankline.master{box-shadow:0 0 18px -5px color-mix(in srgb,var(--r-base) 55%,transparent),inset 0 0 14px -9px color-mix(in srgb,var(--r-base) 70%,transparent);
+  background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),color-mix(in srgb,var(--r-hi) 55%,var(--r-base)) 22%,var(--r-base) 40%,var(--r-shade) 58%,var(--r-shade) 80%,var(--r-base)) border-box}
 .profile.rankline{padding:17px}
 .vtile{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;color:var(--fg)}
 .vtile .ico{width:46px;height:46px;border-radius:12px;padding:10px;background:var(--panel2);color:var(--fg)}
@@ -2089,7 +2089,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     { name: 'Gold', min: 75, hi: '#fff7bf', base: '#f2b72a', dark: '#955a00', ink: '#462900' },
     { name: 'Platinum', min: 85, hi: '#f2fffd', base: '#7ddbd2', dark: '#1a7480', ink: '#07343a' },
     { name: 'Diamond', min: 93, hi: '#eaf8ff', base: '#58a6ff', dark: '#1838b8', ink: '#081a5c' },
-    { name: 'Master', min: 98, hi: '#ff9a9a', base: '#e0192c', dark: '#3a0208', ink: '#0a0002', shade: '#4a060d' }   // shade: the dark part of Master's card outline, darker than the rule for the other ranks gives (black and red)
+    { name: 'Master', min: 98, hi: '#ff9a9a', base: '#e0192c', dark: '#3a0208', ink: '#0a0002', shade: '#5c0811' }   // shade: the dark part of Master's card outline, darker than the rule for the other ranks gives (black and red)
   ];
   var RANGE_OCT = [0, 1.5, 2, 3, 4, 5, 6]; // octaves needed for each rank in the range test
   function rankFor(score) { var r = RANKS[0]; RANKS.forEach(function (x) { if (score >= x.min) r = x; }); return r; }
