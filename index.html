@@ -1446,6 +1446,8 @@ function scoreBreak(samples, a, b) {
 
 // Where the voice usually flips from chest to head voice (falsetto for men), by voice type (MIDI).
 var BREAK_NOTES = { bass: 62, baritone: 64, tenor: 66, countertenor: 66, contralto: 65, 'mezzo-soprano': 67, soprano: 69 };
+// Long tone: an easy note to hold for each voice type, about a third of the way up its range (MIDI).
+var LONG_NOTES = { bass: 48, baritone: 52, tenor: 55, countertenor: 62, contralto: 60, 'mezzo-soprano': 64, soprano: 67 };
 // The notes of one run: three jumps (a third, a fifth, an octave), two slides (a fifth and an octave,
 // one up and one down) and the bonus jump across the break. zone {lo, hi}: where the notes may sit
 // (MIDI). brk: the break note; top: the highest note the singer has, if known. `last` is the previous
@@ -1663,7 +1665,7 @@ function toneWords(p) {
   return [colour, body, texture];
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJump: scoreJump, scoreSlide: scoreSlide, scoreBreak: scoreBreak, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, BREAK_NOTES: BREAK_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJump: scoreJump, scoreSlide: scoreSlide, scoreBreak: scoreBreak, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, BREAK_NOTES: BREAK_NOTES, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -2503,8 +2505,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   showResults(); rngReset();
 
   // ---------- exercises ----------
-  // Long note (breath control), Scale match (pitch accuracy), Siren (range). They use the comfortable
-  // zone from the range test when there is one, otherwise a middle default (C3-C4).
+  // Long note (breath control), Scale match (pitch accuracy), Siren (range). Siren uses the middle of
+  // the tested range when there is one, otherwise a middle default (C3-C4).
   var EX = {
     long: { name: 'Long tone', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score out of 100 is how long you held it (25 seconds gets full marks) and how steady it stayed.' },
     scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes from a scale, and the scale changes every time: major, minor, pentatonic, blues and more, in different shapes and keys, always on notes that fit your voice. Then sing them back one at a time as each note lights up. Each note gets a score out of 100 and your result is the average, like Pitch match.' },
@@ -2512,6 +2514,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   };
   var ex = { kind: 'long', running: false, token: 0, phase: 'idle', ps: 0, plen: 1, target: null, ln: null, sir: null, scale: null, scaleSung: false };
   function exZone() { var u = saved.use; return u ? { lo: u.tlo, hi: Math.max(u.thi, u.tlo + 4), mine: true } : { lo: 48, hi: 60, mine: false }; }
+  // Long tone's note: an easy note for the voice type picked on the home page. Without a pick: the
+  // middle of the tested range. With neither: a middle note.
+  function longNote() {
+    var c = chosenVoice(), z = exZone();
+    if (c && LONG_NOTES[c.name] != null) return { note: LONG_NOTES[c.name], from: 'voice', vt: c };
+    return { note: Math.round((z.lo + z.hi) / 2), from: z.mine ? 'range' : 'default', lo: z.lo, hi: z.hi };
+  }
   function exBest(k) { return store.get('pitchlab.ex.' + k); }
   function exPhase(p, len, label) {
     ex.phase = p; ex.ps = performance.now(); ex.plen = len || 1;
@@ -2520,6 +2529,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   function exShow() {
     var z = exZone();
     if (ex.kind === 'scale') { var sz = scaleZone(); $('exZone').textContent = sz.from === 'range' ? 'Scales inside your range, ' + noteName(sz.lo) + '–' + noteName(sz.hi) : sz.from === 'voice' ? 'Scales for your voice type: ' + sz.vt.name + ' (' + noteName(sz.lo) + '–' + noteName(sz.hi) + ')' : 'Do the range test or choose your voice type on the home page to get scales that fit your voice'; }
+    else if (ex.kind === 'long') { var ln = longNote(); $('exZone').textContent = ln.from === 'voice' ? 'Note for your voice type: ' + capital(ln.vt.name) + ' (' + noteName(ln.note) + ')' : ln.from === 'range' ? 'Using the middle of your range, ' + noteName(ln.lo) + '–' + noteName(ln.hi) : 'Choose your voice type on the home page to get a note that fits your voice'; }
     else $('exZone').textContent = z.mine ? 'Using the middle of your range, ' + noteName(z.lo) + '–' + noteName(z.hi) : 'Do the range test first to use notes from your own range';
     $('exTitle').textContent = EX[ex.kind].name;
     $('exDesc').textContent = EX[ex.kind].desc;
@@ -2551,7 +2561,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
 
   // --- Long note: lock onto the first steady note, count until the voice stops or drifts away ---
   async function exLong(tok) {
-    var z = exZone(), ref = Math.round((z.lo + z.hi) / 2);
+    var ref = longNote().note;
     ex.target = ref; $('exBig').textContent = noteName(ref);
     exPhase('listen', 1500); $('exMsg').textContent = 'Listen to the note, then take a deep breath.';
     await playPiano(ref, 1.5);
