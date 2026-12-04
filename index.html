@@ -1769,16 +1769,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     return pianoCache[name];
   }
   function preloadPiano(notes) { notes.forEach(function (m) { loadPiano(pianoSample(m).name).catch(function () { }); }); }
+  // Every note that is sounding, so a test that is stopped (or left) can go quiet at once.
+  var liveSound = [], soundGen = 0;
+  function soundOn(gain, srcs) {
+    var e = { g: gain, srcs: srcs }; liveSound.push(e);
+    srcs[0].onended = function () { var i = liveSound.indexOf(e); if (i >= 0) liveSound.splice(i, 1); };
+  }
+  function stopSound() {
+    soundGen++;
+    if (!liveSound.length || !eng.ctx) return;
+    var t = eng.ctx.currentTime;
+    liveSound.splice(0).forEach(function (e) {
+      try { e.g.gain.cancelScheduledValues(t); e.g.gain.setTargetAtTime(0, t, 0.012); } catch (x) { }   // a very short fade, no click
+      e.srcs.forEach(function (o) { try { o.stop(t + 0.08); } catch (x) { } });
+    });
+    eng.muteUntil = Math.min(eng.muteUntil || 0, performance.now() + 150);
+  }
   async function playPiano(midi, dur) {
     dur = dur || 2;
     var c = ctx(); c.resume();
-    var smp = pianoSample(midi), buf;
-    try { buf = await loadPiano(smp.name); } catch (e) { return playSynthPiano(midi, dur); }
+    var smp = pianoSample(midi), buf, gen = soundGen;
+    try { buf = await loadPiano(smp.name); } catch (e) { if (gen !== soundGen) return; return playSynthPiano(midi, dur); }
+    if (gen !== soundGen) return;   // stopped while the recording was loading
     var t = c.currentTime + 0.02, src = c.createBufferSource(), g = c.createGain();
     src.buffer = buf; src.playbackRate.value = Math.pow(2, (midi - smp.midi) / 12);
     var lv = buf.levelGain || 1;
     g.gain.setValueAtTime(lv, t); g.gain.setValueAtTime(lv, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.12);   // key released
-    src.connect(g); g.connect(c.destination); src.start(t); src.stop(t + dur + 0.8);
+    src.connect(g); g.connect(c.destination); src.start(t); src.stop(t + dur + 0.8); soundOn(g, [src]);
     eng.muteUntil = performance.now() + dur * 1000 + 500;   // the mic must not hear it as singing
     return sleep(dur * 1000 + 350);
   }
@@ -1797,13 +1814,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
       parts.push({ f: fk, a: amp }); norm += amp * amp;
     }
     var scale = 0.32 / Math.sqrt(norm || 1);
+    var oscs = [];
     parts.forEach(function (p) {
       var o = c.createOscillator(), g = c.createGain(), tau = Math.max(0.15, 1.6 / (1 + p.f / 900));
       o.type = 'sine'; o.frequency.value = p.f;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p.a * scale, t + 0.006);
       g.gain.setTargetAtTime(0, t + 0.006, tau);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.5);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.5); oscs.push(o);
     });
+    if (oscs.length) soundOn(out, oscs);
     out.gain.setValueAtTime(1, t + dur); out.gain.setTargetAtTime(0, t + dur, 0.08);   // key released
     eng.muteUntil = performance.now() + dur * 1000 + 400;   // the mic must not hear it as singing
     return sleep(dur * 1000 + 350);
@@ -1815,10 +1834,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 0.04);
     g.gain.setValueAtTime(0.28, t + dur - 0.15); g.gain.linearRampToValueAtTime(0, t + dur);
     g.connect(c.destination);
+    var oscs = [];
     [[f, 'triangle', 1], [2 * f, 'sine', 0.25], [3 * f, 'sine', 0.08]].forEach(function (p) {
       var o = c.createOscillator(), og = c.createGain(); o.type = p[1]; o.frequency.value = p[0]; og.gain.value = p[2];
-      o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05);
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05); oscs.push(o);
     });
+    soundOn(g, oscs);
     eng.muteUntil = performance.now() + dur * 1000 + 250;
     return sleep(dur * 1000 + 250);
   }
@@ -2104,9 +2125,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   function bestLine(r, unit) { return r.isNew ? 'New personal best!' : 'Personal best: ' + r.prev + (unit || ''); }
 
   function showView(route) {
-    var r = ROUTES[route] || ['home'];
+    var r = ROUTES[route] || ['home'], was = tab;
     tab = r[0];
-    if (ex.running && r[1] !== ex.kind) exStop(); // leaving a running test stops it
+    if (tab !== was || (tab === 'ex' && r[1] !== ex.kind)) stopSound(); // leaving a page silences its notes at once
+    if (game.running && tab !== 'game') gameStop(); // leaving a running test stops it
+    if (ex.running && r[1] !== ex.kind) exStop();
     if (tq.running && tab !== 'tone') tqStop();
     if (nt.running && tab !== 'trans') ntStop();
     if (r[1]) ex.kind = r[1];
@@ -2246,10 +2269,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     $('gFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(total)) + '</div><div><h3>' + (total >= 90 ? 'Perfect pitch territory' : total >= 75 ? 'Great ear' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>';
     $('gFinal').hidden = false;
   }
-  $('gStart').onclick = function () {
-    if (game.running) { game.token++; game.running = false; game.target = null; setPhase('idle', 1); $('gStart').textContent = 'Start'; $('gReplay').disabled = true; $('gMsg').textContent = 'Stopped.'; return; }
-    runGame();
-  };
+  function gameStop() {
+    game.token++; game.running = false; game.idx = -1; game.target = null; setPhase('idle', 1); stopSound();
+    $('gStart').textContent = 'Start'; $('gReplay').disabled = true; $('gMsg').textContent = 'Stopped.'; $('gTarget').textContent = '–'; drawCards();
+  }
+  $('gStart').onclick = function () { if (game.running) gameStop(); else runGame(); };
   $('gReplay').onclick = function () { if (game.target != null && game.phase === 'sing') playTone(game.target, 1.0); };
   function renderGame(now) {
     var w = liveWindow(now, 7);
@@ -2443,6 +2467,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
       kbdHL = notes[i]; redrawKbd(); $('rPlayMsg').textContent = 'Playing ' + noteName(notes[i]) + '…';
       await playPiano(notes[i], 2);
       kbdHL = null; redrawKbd();
+      if (tab !== 'range') break;   // left the page: don't play the next note
       if (i < notes.length - 1) await sleep(250);
     }
     $('rPlayMsg').textContent = 'Piano notes at your lowest and highest note.';
@@ -2550,7 +2575,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
   $('exStart').onclick = async function () {
     if (ex.running) {
       if (ex.kind === 'siren' && ex.phase === 'sing') { exSirenFinish(); return; }
-      exStop('Stopped.'); return;
+      stopSound(); exStop('Stopped.'); return;
     }
     if (!eng.on && !(await startMic())) return;
     ex.running = true; $('exStart').textContent = ex.kind === 'siren' ? 'Done' : 'Stop'; $('exResult').hidden = true; $('exShuffle').disabled = true;
@@ -2772,7 +2797,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     tq.running = false; tq.idx = -1; tqPhase('idle'); $('tqStart').textContent = 'Try again'; $('tqTarget').textContent = '–';
     tqFinish();
   }
-  $('tqStart').onclick = function () { if (tq.running) tqStop('Stopped.'); else tqRun(); };
+  $('tqStart').onclick = function () { if (tq.running) { stopSound(); tqStop('Stopped.'); } else tqRun(); };
   // one reading about every 30 ms while a note is being sung
   eng.subs.push(function (m, now) {
     if (!tq.running || tq.phase !== 'sing' || !tq.frames || m == null || now - tq.lastT < 30) return;
@@ -2970,7 +2995,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { scoreJum
     nt.running = false; nt.sung = true; nt.idx = -1; nt.trial = null; ntPhase('idle'); $('ntStart').textContent = 'Try again'; ntTarget(null);
     ntFinish();
   }
-  $('ntStart').onclick = function () { if (nt.running) ntStop('Stopped.'); else ntRun(); };
+  $('ntStart').onclick = function () { if (nt.running) { stopSound(); ntStop('Stopped.'); } else ntRun(); };
 
   // The guide and the sung line of one item.
   // o: { it, T, samples: [{t (ms from the start of the item), m}], res (once scored), now (ms, live), full (show the whole item) }
