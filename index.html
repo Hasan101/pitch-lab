@@ -2088,7 +2088,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     { name: 'Gold', min: 75, hi: '#fff7bf', base: '#f2b72a', dark: '#955a00', ink: '#462900' },
     { name: 'Platinum', min: 85, hi: '#f2fffd', base: '#7ddbd2', dark: '#1a7480', ink: '#07343a' },
     { name: 'Diamond', min: 93, hi: '#eaf8ff', base: '#58a6ff', dark: '#1838b8', ink: '#081a5c' },
-    { name: 'Master', min: 98, hi: '#ff9a9a', base: '#e0192c', dark: '#3a0208', ink: '#0a0002' }
+    { name: 'Master', min: 98, hi: '#ff9a9a', base: '#e0192c', dark: '#3a0208', ink: '#0a0002', lineMin: 1.3 }   // lineMin: Master's card outline may shade darker than the others (black and red)
   ];
   var RANGE_OCT = [0, 1.5, 2, 3, 4, 5, 6]; // octaves needed for each rank in the range test
   function rankFor(score) { var r = RANKS[0]; RANKS.forEach(function (x) { if (score >= x.min) r = x; }); return r; }
@@ -2255,7 +2255,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     var d = rgb(r.dark), b = rgb(r.base), bg = lum(rgb('#141e33')), c = d;
     for (var t = 0.12; t <= 1; t += 0.03) {
       c = d.map(function (v, i) { return Math.round(v + (b[i] - v) * t); });
-      if ((lum(c) + 0.05) / (bg + 0.05) >= LINE_MIN) break;
+      if ((lum(c) + 0.05) / (bg + 0.05) >= (r.lineMin || LINE_MIN)) break;
     }
     return 'rgb(' + c.join(',') + ')';
   }
