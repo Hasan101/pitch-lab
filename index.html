@@ -247,12 +247,15 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt .pb b{font:700 24px var(--display);color:#0b1322;margin-top:3px;white-space:nowrap}
 .tt .pb b i{font-style:normal;font-size:12px;font-weight:600;margin-left:2px}
 .tt:nth-child(1){background:var(--s1)} .tt:nth-child(2){background:var(--s2)} .tt:nth-child(3){background:var(--s3)} .tt:nth-child(4){background:var(--s4)} .tt:nth-child(5){background:var(--s5)} .tt:nth-child(6){background:var(--s6)}
-.vtile{--r-hi:#4a5a7a;--r-base:#33415c;--r-dark:#27334a;display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;color:var(--fg);border:2px solid transparent;
+/* a card outlined in the colours of the overall rank (the profile card and the Voice Type card); a plain line until there is a rank */
+.rankline{--r-hi:#4a5a7a;--r-base:#33415c;--r-dark:#27334a;border:2px solid transparent;
   background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),var(--r-hi) 22%,var(--r-base) 45%,var(--r-dark) 72%,var(--r-base)) border-box}
+.rankline.glow{box-shadow:0 0 22px -6px color-mix(in srgb,var(--r-base) 70%,transparent)}
+.rankline.master{box-shadow:0 0 26px -4px color-mix(in srgb,var(--r-base) 80%,transparent),inset 0 0 18px -8px var(--r-base)}
+.profile.rankline{padding:17px}
+.vtile{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;color:var(--fg)}
 .vtile .ico{width:46px;height:46px;border-radius:12px;padding:10px;background:var(--panel2);color:var(--fg)}
 .vtile.ranked .ico{background:color-mix(in srgb,var(--r-base) 18%,var(--panel2));color:color-mix(in srgb,var(--r-base) 55%,var(--r-hi))}
-.vtile.glow{box-shadow:0 0 22px -6px color-mix(in srgb,var(--r-base) 70%,transparent)}
-.vtile.master{box-shadow:0 0 26px -4px color-mix(in srgb,var(--r-base) 80%,transparent),inset 0 0 18px -8px var(--r-base)}
 .vtile h3{font-size:17px;font-weight:700;line-height:1.1}
 .vtile p{margin:2px 0 0;font:500 13px/1.3 var(--body);color:var(--muted)}
 .vtile .pb{display:flex;flex-direction:column;align-items:flex-end;line-height:1;text-align:right}
@@ -305,8 +308,8 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 
   <!-- HOME -->
   <section class="home" id="v-home">
-    <div class="profile" id="profile"></div>
-    <button class="tile vtile" data-go="voice-type" id="vtTile"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="10.5" r="4.5"/><path d="M3.5 27c0-5.5 3.8-9 8.5-9s8.5 3.5 8.5 9"/><path d="M22.5 6.5a6.5 6.5 0 0 1 0 8"/><path d="M26 3.5a11.5 11.5 0 0 1 0 14" opacity=".5"/></svg></span><div><h3>Voice Type</h3><p id="vtTileP"></p></div><span id="vtTileR"></span></button>
+    <div class="profile rankline" id="profile"></div>
+    <button class="tile vtile rankline" data-go="voice-type" id="vtTile"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="10.5" r="4.5"/><path d="M3.5 27c0-5.5 3.8-9 8.5-9s8.5 3.5 8.5 9"/><path d="M22.5 6.5a6.5 6.5 0 0 1 0 8"/><path d="M26 3.5a11.5 11.5 0 0 1 0 14" opacity=".5"/></svg></span><div><h3>Voice Type</h3><p id="vtTileP"></p></div><span id="vtTileR"></span></button>
     <h2 class="eyebrow">Tests</h2>
     <div class="tlist">
       <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><div><h3>Range finder</h3><p>The lowest and highest note you can reach.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
@@ -2236,9 +2239,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     $('vtTileR').className = c ? 'pb' : 'go';
     $('vtTileR').innerHTML = c ? '<small>Comfortable</small><b>' + noteName(c.lo) + '–' + noteName(c.hi) + '</b>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
     // the card's border takes the colours of the overall rank (a plain line until there is one)
-    var r = overallRank(), i = RANKS.indexOf(r);
-    ['hi', 'base', 'dark'].forEach(function (k) { if (r) b.style.setProperty('--r-' + k, r[k]); else b.style.removeProperty('--r-' + k); });
-    b.classList.toggle('ranked', !!r); b.classList.toggle('glow', i >= 3 && i < RANKS.length - 1); b.classList.toggle('master', i === RANKS.length - 1);
+    rankLine(b);
     if (c) b.setAttribute('aria-label', 'Voice Type test, comfortable range ' + noteName(c.lo) + ' to ' + noteName(c.hi)); else b.removeAttribute('aria-label');
   }
   // The card at the top of the home page: overall rank, voice type and range, and what to do next
@@ -2248,6 +2249,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   function overallRank() {
     var have = SCORED.filter(function (k) { return pbGet(k) != null; });
     return have.length === SCORED.length && pbGet('range') != null ? rankFor(Math.round(mean(have.map(pbGet)))) : null;
+  }
+  // outline a card in the colours of the overall rank (a plain line until there is one)
+  function rankLine(el) {
+    var r = overallRank(), i = RANKS.indexOf(r);
+    ['hi', 'base', 'dark'].forEach(function (k) { if (r) el.style.setProperty('--r-' + k, r[k]); else el.style.removeProperty('--r-' + k); });
+    el.classList.toggle('ranked', !!r); el.classList.toggle('glow', i >= 3 && i < RANKS.length - 1); el.classList.toggle('master', i === RANKS.length - 1);
   }
   function drawProfile() {
     var el = $('profile'), U = saved.use, have = SCORED.filter(function (k) { return pbGet(k) != null; }), rangeBest = pbGet('range');
@@ -2271,6 +2278,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
       facts += '<div class="vtlist" id="vtList">' + PICK_TYPES.map(function (v) { return '<button data-v="' + v.name + '"' + (vt === v ? ' class="on"' : '') + '><b>' + v.name + '</b><span>' + noteName(v.lo) + ' to ' + noteName(v.hi) + '</span></button>'; }).join('')
         + (tested && picked ? '<button data-v="" class="auto"><b>Use the test result</b><span>' + capital(tested.name) + '</span></button>' : '') + '</div>';
     }
+    rankLine(el);
     el.innerHTML = '<div class="top">' + top + '</div>' + facts + '<button class="cta"><span>' + cta.text + '</span>' + arrow + '</button>';
     $('vtBtn').onclick = function () { voiceOpen = !voiceOpen; drawProfile(); };
     el.querySelectorAll('.vtlist button').forEach(function (b) {
