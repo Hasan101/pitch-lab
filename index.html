@@ -2261,14 +2261,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
       top = rankBanner(r) + '<div><small>Overall rank</small><b>' + r.name + '</b><p>Average of your best scores: <strong>' + avg + '</strong></p></div>';
     } else if (done) top = '<div><small>Overall rank</small><b>' + done + ' of ' + total + ' tests done</b><p>Complete all ' + total + ' tests to get your overall rank.</p></div>';
     else top = '<div><small>Your voice</small><b>Welcome</b><p>' + (voiceTypeFor() ? 'Your voice type is set, so the tests use notes that fit you.' : 'Start with Voice Type. It finds your voice type and sets the notes the tests use.') + ' Complete all ' + total + ' tests to get your overall rank.</p></div>';
-    var vt = voiceTypeFor(), picked = chosenVoice(), tested = testedVoice(), tone = store.get('pitchlab.tone');
+    var vt = voiceTypeFor(), picked = chosenVoice(), comfort = comfortRange(), tone = store.get('pitchlab.tone');
     var facts = '<div class="facts"><button class="vt" id="vtBtn" aria-expanded="' + voiceOpen + '" aria-controls="vtList"><span>Voice type</span><b>' + (vt ? vt.name : 'Not tested yet') + '</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
       + (U ? '<div><span>Range</span><b>' + octaves(U.hi - U.lo) + ' oct</b></div><div><span>Notes</span><b>' + noteName(U.lo) + '–' + noteName(U.hi) + '</b></div>' : '<div><span>Range</span><b>–</b></div><div><span>Notes</span><b>–</b></div>')
       + (tone && tone.words ? '<div class="wide"><span>Tone</span><b>' + capital(tone.words.join(', ')) + '</b></div>' : '') + '</div>';
     if (voiceOpen) {
       facts += '<div class="vtlist" id="vtList">' + PICK_TYPES.map(function (v) { return '<button data-v="' + v.name + '"' + (picked === v ? ' class="on"' : '') + '><b>' + v.name + '</b><span>' + noteName(v.lo) + ' to ' + noteName(v.hi) + '</span></button>'; }).join('')
-        // always the last row: back to the type and the range found by the Voice Type test
-        + '<button data-v="" class="auto' + (picked ? '' : ' on') + '"><b>Use test result</b><span>' + (tested ? capital(tested.name) : 'Not tested yet') + '</span></button></div>';
+        // always the last row: back to the type and the range found by the Voice Type test (it shows that range)
+        + '<button data-v="" class="auto' + (picked ? '' : ' on') + '"><b>Use test result</b><span>' + (comfort ? noteName(comfort.lo) + ' to ' + noteName(comfort.hi) : 'Not tested yet') + '</span></button></div>';
     }
     rankLine(el);
     el.innerHTML = '<div class="top">' + top + '</div>' + facts;
