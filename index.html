@@ -235,7 +235,8 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .profile .facts .vt:hover{filter:brightness(1.15)} .profile .facts .vt:focus-visible,.profile .vtlist button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .profile .vtlist{display:flex;flex-direction:column;gap:6px}
 .profile .vtlist button{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 14px;border-radius:12px;text-align:left}
-.profile .vtlist button b{font:700 15px var(--display);text-transform:capitalize}
+.profile .vtlist button b{font:700 15px var(--display);text-transform:capitalize} .profile .vtlist button.auto b{text-transform:none}
+.profile .vtlist button.auto{margin-top:6px}
 .profile .vtlist button span{font:500 13px var(--mono, monospace);color:var(--muted)}
 .profile .vtlist button.on{border-color:var(--sky);background:rgba(121,208,255,.12)} .profile .vtlist button.on span{color:var(--fg)}
 .profile .vtlist button:hover{border-color:var(--sky)}
@@ -2206,22 +2207,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   var vtest = { step: 'idle', lo: null, hi: null, cur: null, stepT0: 0 };   // the Voice Type test (see further down)
   function chosenVoice() { var n = store.get('pitchlab.voice'); return PICK_TYPES.filter(function (v) { return v.name === n; })[0] || null; }
   // The Voice Type test decides the voice type: the comfortable range it measured is kept in
-  // pitchlab.comfort ({lo, hi}, MIDI). A type picked by hand (pitchlab.voice) overrides it.
+  // pitchlab.comfort ({lo, hi}, MIDI). The singer can also choose a type from the list
+  // (pitchlab.voice): then that type is shown and the tests use its usual notes, even when it is
+  // the same type the test found. "Use test result" (no choice stored) goes back to the test.
   function comfortRange() { var c = store.get('pitchlab.comfort'); return c && c.hi > c.lo ? c : null; }
   function testedVoice() { var c = comfortRange(); return c ? voiceTypeFromComfort(c.lo, c.hi).type : null; }
   function voiceTypeFor() { return chosenVoice() || testedVoice(); }
-  // The comfortable range the tests take their notes from, or null when there is none or when a
-  // different type was picked by hand (then the tests use that type's usual notes instead).
+  // The singer's own comfortable range, which the tests take their notes from while "Use test
+  // result" is on. Null when there is none, or when a type was chosen from the list.
   function myComfort() {
-    var c = comfortRange(), t = testedVoice(), pick = chosenVoice();
-    return c && (!pick || pick === t) ? { lo: c.lo, hi: c.hi, vt: t } : null;
+    var c = comfortRange();
+    return c && !chosenVoice() ? { lo: c.lo, hi: c.hi, vt: testedVoice() } : null;
   }
-  // a pick by hand; picking the tested type (or nothing) goes back to the test result
-  function setVoicePick(name) {
-    var t = testedVoice();
-    store.set('pitchlab.voice', name && !(t && t.name === name) ? name : null);
-    voiceChanged();
-  }
+  // choose a type from the list, or nothing for "Use test result"
+  function setVoicePick(name) { store.set('pitchlab.voice', name || null); voiceChanged(); }
   function voiceChanged() {
     rebuildPresets(); drawVtTile();
     if (saved.use) showResults();
@@ -2232,7 +2231,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   function drawVtTile() {
     var c = comfortRange(), my = myComfort(), pick = chosenVoice(), b = $('vtTile');
     $('vtTileP').textContent = !c ? 'Sing your lowest and highest comfortable notes. It sets your voice type and the notes every test uses.'
-      : my ? 'Your comfortable range. The tests take their notes from it.' : 'You chose ' + pick.name + ' yourself, so the tests use the usual ' + pick.name + ' notes.';
+      : my ? 'Your comfortable range. The tests take their notes from it.' : 'You chose ' + pick.name + ', so the tests use the usual ' + pick.name + ' notes.';
     $('vtTileR').className = c ? 'pb' : 'go';
     $('vtTileR').innerHTML = c ? '<small>Comfortable</small><b>' + noteName(c.lo) + '–' + noteName(c.hi) + '</b>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
     // the card's border takes the colours of the overall rank (a plain line until there is one)
@@ -2267,8 +2266,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
       + (U ? '<div><span>Range</span><b>' + octaves(U.hi - U.lo) + ' oct</b></div><div><span>Notes</span><b>' + noteName(U.lo) + '–' + noteName(U.hi) + '</b></div>' : '<div><span>Range</span><b>–</b></div><div><span>Notes</span><b>–</b></div>')
       + (tone && tone.words ? '<div class="wide"><span>Tone</span><b>' + capital(tone.words.join(', ')) + '</b></div>' : '') + '</div>';
     if (voiceOpen) {
-      facts += '<div class="vtlist" id="vtList">' + PICK_TYPES.map(function (v) { return '<button data-v="' + v.name + '"' + (vt === v ? ' class="on"' : '') + '><b>' + v.name + '</b><span>' + noteName(v.lo) + ' to ' + noteName(v.hi) + '</span></button>'; }).join('')
-        + (tested && picked ? '<button data-v="" class="auto"><b>Use the test result</b><span>' + capital(tested.name) + '</span></button>' : '') + '</div>';
+      facts += '<div class="vtlist" id="vtList">' + PICK_TYPES.map(function (v) { return '<button data-v="' + v.name + '"' + (picked === v ? ' class="on"' : '') + '><b>' + v.name + '</b><span>' + noteName(v.lo) + ' to ' + noteName(v.hi) + '</span></button>'; }).join('')
+        // always the last row: back to the type and the range found by the Voice Type test
+        + '<button data-v="" class="auto' + (picked ? '' : ' on') + '"><b>Use test result</b><span>' + (tested ? capital(tested.name) : 'Not tested yet') + '</span></button></div>';
     }
     rankLine(el);
     el.innerHTML = '<div class="top">' + top + '</div>' + facts;
@@ -2817,22 +2817,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   }
   function vtResult() {
     var c = comfortRange(); if (!c) return;
-    var R = voiceTypeFromComfort(c.lo, c.hi), tested = R.type, pick = chosenVoice(), over = !!pick && pick !== tested, vt = over ? pick : tested, U = saved.use, z = comfortZoneOf(vt);
+    var R = voiceTypeFromComfort(c.lo, c.hi), tested = R.type, pick = chosenVoice(), over = !!pick, vt = over ? pick : tested, U = saved.use, z = comfortZoneOf(vt);
     $('vtFinal').innerHTML = '<div><div class="muted" style="font:600 11px var(--body);letter-spacing:.14em;text-transform:uppercase">Your voice type</div><div class="vtbig">' + vt.name + '</div>'
-      + '<div class="muted" style="font-size:13px;margin-top:4px">' + (over ? 'You chose this yourself. The test heard a ' + tested.name + '. ' : '') + 'Comfortable range ' + noteName(c.lo) + ' to ' + noteName(c.hi) + ' · ' + octaves(c.hi - c.lo) + ' octaves</div></div>';
+      + '<div class="muted" style="font-size:13px;margin-top:4px">' + (over ? 'You chose this yourself. The test heard ' + (pick === tested ? 'the same' : 'a ' + tested.name) + '. ' : '') + 'Comfortable range ' + noteName(c.lo) + ' to ' + noteName(c.hi) + ' · ' + octaves(c.hi - c.lo) + ' octaves</div></div>';
     $('vtPlayLo').textContent = '▶ Lowest (' + noteName(c.lo) + ')'; $('vtPlayHi').textContent = '▶ Highest (' + noteName(c.hi) + ')';
     $('vtCap').textContent = 'Blue keys: your comfortable range.' + (U ? ' Yellow keys: the rest of your full range from Range finder.' : '') + ' Grey line: where a ' + vt.name + ' is usually most at ease (' + noteName(z.lo) + '–' + noteName(z.hi) + ').';
     var tz = comfortZoneOf(tested);
     var html = '<h3>Why ' + tested.name + '</h3><p>The middle of your comfortable range (' + noteName(Math.round(R.centre)) + ') sits closest to where a ' + tested.name + ' is most at ease, around ' + noteName(tz.lo) + ' to ' + noteName(tz.hi) + '. A ' + tested.name + ' is ' + tested.about + '.</p>';
     if (R.alts.length) html += '<p>' + R.alts.map(function (v) { return capital(v.name); }).join(' and ') + (R.alts.length > 1 ? ' are' : ' is') + ' also close: ' + R.alts.map(function (v) { return 'a ' + v.name + ' is ' + v.about; }).join('; ') + '.</p>';
-    html += '<h3>What it changes</h3><p>' + (over ? 'Because you chose ' + pick.name + ' yourself, the tests use the usual ' + pick.name + ' notes. Pick "Use the test result" below to go back to your own comfortable range.'
+    html += '<h3>What it changes</h3><p>' + (over ? 'Because you chose ' + pick.name + ' yourself, the tests use the usual ' + pick.name + ' notes. Pick "Use test result" below to go back to your own comfortable range.'
       : 'Pitch match, Tone quality, Scale match, Note transition and Long tone now take their notes from your comfortable range, ' + noteName(c.lo) + ' to ' + noteName(c.hi) + '.') + '</p>';
     if (U && (c.lo < U.lo || c.hi > U.hi)) html += '<p>Your comfortable range reaches past the range you measured in <a href="#range-finder">Range finder</a> (' + noteName(U.lo) + ' to ' + noteName(U.hi) + '), so that result looks out of date. Redo it when you have a minute.</p>';
     html += '<p class="muted">Pitch alone cannot tell everything. Voice type also depends on tone colour and on where your voice changes register, and a high male voice and a low female voice can share the same notes. If the name looks wrong, choose it yourself below.</p>';
     $('vtWhy').innerHTML = html;
-    $('vtPick').innerHTML = '<h3 style="font-size:16px">Choose it yourself</h3><div class="row">' + PICK_TYPES.map(function (v) { return '<button class="chip" data-v="' + v.name + '" aria-pressed="' + (v === vt) + '" style="text-transform:capitalize">' + v.name + '</button>'; }).join('') + '</div>'
-      + (over ? '<div class="row"><button class="btn ghost" data-v="">Use the test result (' + capital(tested.name) + ')</button></div>' : '')
-      + '<p class="muted" style="font-size:13px">With another type picked, the tests use that type\'s usual notes instead of your comfortable range.</p>';
+    $('vtPick').innerHTML = '<h3 style="font-size:16px">Choose it yourself</h3><div class="row">' + PICK_TYPES.map(function (v) { return '<button class="chip" data-v="' + v.name + '" aria-pressed="' + (v === pick) + '" style="text-transform:capitalize">' + v.name + '</button>'; }).join('') + '</div>'
+      + '<div class="row"><button class="chip" data-v="" aria-pressed="' + !over + '">Use test result (' + capital(tested.name) + ')</button></div>'
+      + '<p class="muted" style="font-size:13px">With a type picked, the tests use that type\'s usual notes. With "Use test result", they use your own comfortable range.</p>';
     $('vtPick').querySelectorAll('button').forEach(function (b) { b.onclick = function () { setVoicePick(b.dataset.v || null); }; });
     vtKbd(); preloadPiano([c.lo, c.hi]);
   }
@@ -2960,20 +2960,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
   }
 
   // --- Scale match: five notes from a scale that changes every run ---
-  // Where the notes may sit. With a Voice Type test: the comfortable range it measured. Otherwise,
-  // with a range test: the tested range without its extreme ends, kept inside the voice type picked by
-  // hand when the two overlap enough. Without one: the lower-middle of the picked voice type. With
-  // nothing: a middle octave.
+  // Where the notes may sit. With a voice type chosen from the list: the lower-middle of that type's
+  // range. With "Use test result": the comfortable range from the Voice Type test; before that test
+  // was taken, the range from Range finder without its extreme ends, else a middle octave.
   function scaleZone() {
     var u = saved.use, c = chosenVoice(), my = myComfort();
+    if (c) return { lo: c.lo + 3, hi: c.lo + 17, from: 'voice', vt: c };
     if (my) return { lo: my.lo, hi: my.hi, from: 'comfort', vt: my.vt };
     if (u) {
       var span = u.hi - u.lo, lo = u.lo + Math.max(1, Math.round(span * 0.12)), hi = u.hi - Math.max(1, Math.round(span * 0.15));
-      if (c && Math.min(hi, c.hi - 4) - Math.max(lo, c.lo + 2) >= 10) { lo = Math.max(lo, c.lo + 2); hi = Math.min(hi, c.hi - 4); } // the top of a voice type is hard to hit cleanly
       if (hi - lo < 7) { lo = u.lo; hi = u.hi; }
       return { lo: lo, hi: hi, from: 'range' };
     }
-    if (c) return { lo: c.lo + 3, hi: c.lo + 17, from: 'voice', vt: c };
     return { lo: 48, hi: 62, from: 'default' };
   }
   // The scale on the page. A new one is drawn when the page opens, on "Another scale", and at Start
