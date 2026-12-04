@@ -246,10 +246,9 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt:nth-child(1){background:var(--s1)} .tt:nth-child(2){background:var(--s2)} .tt:nth-child(3){background:var(--s3)} .tt:nth-child(4){background:var(--s4)} .tt:nth-child(5){background:var(--s5)} .tt:nth-child(6){background:var(--s6)}
 /* a card outlined in the colours of the overall rank (the profile card and the Voice Type card); a plain line until there is a rank */
 .rankline{--r-hi:#4a5a7a;--r-base:#33415c;--r-dark:#27334a;border:2px solid transparent;
-  background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),color-mix(in srgb,var(--r-hi) 55%,var(--r-base)) 22%,var(--r-base) 45%,var(--r-shade,var(--r-dark)) 72%,var(--r-base)) border-box}
+  background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),color-mix(in srgb,var(--r-hi) 55%,var(--r-base)) 22%,var(--r-base) 45%,var(--r-dark) 72%,var(--r-base)) border-box}
 .rankline.glow{box-shadow:0 0 16px -6px color-mix(in srgb,var(--r-base) 45%,transparent)}
-.rankline.master{box-shadow:0 0 18px -5px color-mix(in srgb,var(--r-base) 55%,transparent),inset 0 0 14px -9px color-mix(in srgb,var(--r-base) 70%,transparent);
-  background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),color-mix(in srgb,var(--r-hi) 55%,var(--r-base)) 22%,var(--r-base) 40%,var(--r-shade) 58%,var(--r-shade) 80%,var(--r-base)) border-box}
+.rankline.master{box-shadow:0 0 18px -5px color-mix(in srgb,var(--r-base) 55%,transparent),inset 0 0 14px -9px color-mix(in srgb,var(--r-base) 70%,transparent)}
 .profile.rankline{padding:17px}
 .vtile{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;color:var(--fg)}
 .vtile .ico{width:46px;height:46px;border-radius:12px;padding:10px;background:var(--panel2);color:var(--fg)}
@@ -2089,7 +2088,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     { name: 'Gold', min: 75, hi: '#fff7bf', base: '#f2b72a', dark: '#955a00', ink: '#462900' },
     { name: 'Platinum', min: 85, hi: '#f2fffd', base: '#7ddbd2', dark: '#1a7480', ink: '#07343a' },
     { name: 'Diamond', min: 93, hi: '#eaf8ff', base: '#58a6ff', dark: '#1838b8', ink: '#081a5c' },
-    { name: 'Master', min: 98, hi: '#ff9a9a', base: '#e0192c', dark: '#3a0208', ink: '#0a0002', shade: '#5c0811' }   // shade: the dark part of Master's card outline, darker than the rule for the other ranks gives (black and red)
+    { name: 'Master', min: 98, hi: '#ff9a9a', base: '#e0192c', dark: '#3a0208', ink: '#0a0002' }
   ];
   var RANGE_OCT = [0, 1.5, 2, 3, 4, 5, 6]; // octaves needed for each rank in the range test
   function rankFor(score) { var r = RANKS[0]; RANKS.forEach(function (x) { if (score >= x.min) r = x; }); return r; }
@@ -2248,24 +2247,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { comfortZ
     var have = SCORED.filter(function (k) { return pbGet(k) != null; });
     return have.length === SCORED.length && pbGet('range') != null ? rankFor(Math.round(mean(have.map(pbGet)))) : null;
   }
-  // The darkest part of a rank's card outline: the rank's dark tone, lifted toward its main colour
-  // just enough to stay visible on the dark card (Master's dark tone is almost black).
-  function lineShade(r) {
-    var rgb = function (h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-    var lum = function (c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-    var d = rgb(r.dark), b = rgb(r.base), bg = lum(rgb('#141e33')), c = d;
-    for (var t = 0.12; t <= 1; t += 0.03) {
-      c = d.map(function (v, i) { return Math.round(v + (b[i] - v) * t); });
-      if ((lum(c) + 0.05) / (bg + 0.05) >= LINE_MIN) break;
-    }
-    return 'rgb(' + c.join(',') + ')';
-  }
-  var LINE_MIN = 1.75;   // least contrast of the outline's darkest part against the card
   // outline a card in the colours of the overall rank (a plain line until there is one)
   function rankLine(el) {
     var r = overallRank(), i = RANKS.indexOf(r);
     ['hi', 'base', 'dark'].forEach(function (k) { if (r) el.style.setProperty('--r-' + k, r.line || r[k]); else el.style.removeProperty('--r-' + k); });
-    if (r) el.style.setProperty('--r-shade', r.line || r.shade || lineShade(r)); else el.style.removeProperty('--r-shade');
     el.classList.toggle('ranked', !!r); el.classList.toggle('glow', i >= 3 && i < RANKS.length - 1); el.classList.toggle('master', i === RANKS.length - 1);
   }
   function drawProfile() {
