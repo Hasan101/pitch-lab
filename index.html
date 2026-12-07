@@ -284,6 +284,64 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
   .final{grid-template-columns:1fr}
   .trail{height:190px}
 }
+/* celebrations: the result animation in a test's result box, and the full-screen scenes (rank up, all tests complete, overall rank up) */
+.rank.celpop>svg{transform-origin:50% 4%;animation:celDrop .85s cubic-bezier(.25,1,.4,1) both}
+.rank.celpop>span{animation:celRise .45s .35s ease-out both}
+.pbnew{color:#ffd66b!important;font-weight:700;transform-origin:0 50%;animation:celPulse .9s ease-out 2 both}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
+#cel{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;overscroll-behavior:contain;touch-action:none;
+  background:radial-gradient(circle at 50% 40%,rgba(22,34,62,.94),rgba(4,7,15,.97) 75%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:celFade .25s ease-out both}
+#cel.master{background:radial-gradient(circle at 50% 40%,rgba(58,6,14,.95),rgba(3,2,4,.98) 72%)}
+.celbox{position:relative;display:grid;justify-items:center;gap:6px;text-align:center;padding:20px;width:min(100%,440px)}
+.celkick{font:700 13px var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--r-hi);animation:celRise .4s ease-out both}
+.celstage{position:relative;width:190px;height:250px;display:grid;place-items:center;margin:10px 0 4px}
+.celstage>*,#celArt>*{grid-area:1/1}
+.celrays{position:absolute;left:50%;top:46%;width:640px;height:640px;margin:-320px;border-radius:50%;opacity:0;
+  background:repeating-conic-gradient(from 0deg,var(--r-base) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 8%,rgba(0,0,0,.45) 32%,transparent 66%);mask:radial-gradient(circle,#000 8%,rgba(0,0,0,.45) 32%,transparent 66%)}
+.celring{position:absolute;left:50%;top:46%;width:150px;height:150px;margin:-75px;border-radius:50%;border:3px solid var(--r-hi);opacity:0}
+.celflash{position:absolute;left:50%;top:46%;width:900px;height:900px;margin:-450px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--r-hi) 22%,transparent 62%);opacity:0;pointer-events:none}
+.celold svg,.celnew svg{display:block;width:150px;height:228px;filter:drop-shadow(0 12px 22px rgba(0,0,0,.6))}
+.celnew{opacity:0}
+.celnew svg{filter:drop-shadow(0 12px 22px rgba(0,0,0,.6)) drop-shadow(0 0 26px var(--r-base))}
+.celdots{display:flex;gap:12px;align-self:center}
+.celdots i{width:16px;height:16px;border-radius:50%;background:var(--line);transition:background .15s,transform .15s,box-shadow .15s}
+.celdots i.on{background:var(--good);transform:scale(1.25);box-shadow:0 0 14px var(--good)}
+.celname{font:800 clamp(40px,12vw,56px)/1 var(--display);letter-spacing:.02em;text-transform:uppercase;margin:0;opacity:0;
+  background:linear-gradient(180deg,#fff 5%,var(--r-hi) 40%,var(--r-base) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.celsub{font-size:15px;color:var(--fg);opacity:0}
+.celscore{font:700 30px/1.1 var(--display);font-variant-numeric:tabular-nums;margin-top:6px;opacity:0}
+.celscore small{font:500 16px var(--body);color:var(--muted)}
+.celnote{font-size:13px;color:var(--muted);opacity:0}
+#celOk{margin-top:16px;opacity:0;pointer-events:none;background:var(--r-base);color:#0b0f18;min-width:160px}
+#cel.master #celOk{color:#fff}
+#cel.up .celold{animation:celCharge .6s ease-in both}
+#cel.go .celold,#cel.go .celdots{display:none}
+#cel.go .celnew{opacity:1;animation:celPop .7s cubic-bezier(.2,1.5,.4,1) both}
+#cel.all.go .celnew{transform-origin:50% 0;animation:celDrop .9s cubic-bezier(.25,1,.4,1) both}
+#cel.go .celrays{opacity:.3;animation:celFade .5s ease-out both,celSpin 26s linear infinite}
+#cel.go .celring{animation:celRing 2.1s ease-out infinite}
+#cel.go .celring+.celring{animation-delay:.7s}
+#cel.go .celring+.celring+.celring{animation-delay:1.4s}
+#cel.go .celflash{animation:celFlash .7s ease-out both}
+#cel.go .celname{opacity:1;animation:celSlam .5s .12s cubic-bezier(.2,1.3,.4,1) both}
+#cel.go .celsub{opacity:1;animation:celRise .4s .35s ease-out both}
+#cel.go .celscore{opacity:1;animation:celRise .4s .5s ease-out both}
+#cel.go .celnote{opacity:1;animation:celRise .4s .65s ease-out both}
+#cel.go #celOk{opacity:1;pointer-events:auto;animation:celRise .4s 1s ease-out both}
+#cel.go .celbox{animation:celShake .4s ease-out}
+@keyframes celFade{from{opacity:0}}
+@keyframes celRise{from{opacity:0;transform:translateY(10px)}}
+@keyframes celPulse{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes celDrop{0%{opacity:0;transform:translateY(-70%) rotate(-7deg)}45%{opacity:1;transform:translateY(0) rotate(5deg)}65%{transform:rotate(-3deg)}82%{transform:rotate(1.5deg)}100%{transform:none}}
+@keyframes celPop{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.12)}100%{transform:none}}
+@keyframes celSlam{0%{opacity:0;transform:scale(1.9)}100%{transform:none}}
+@keyframes celCharge{0%{transform:none;filter:none}20%{transform:translateX(-3px) rotate(-1deg)}35%{transform:translateX(4px) rotate(1.5deg)}50%{transform:translateX(-5px) rotate(-2deg)}65%{transform:translateX(6px) rotate(2deg) scale(1.03)}80%{transform:translateX(-6px) rotate(-2.5deg) scale(1.06);filter:brightness(1.7)}100%{transform:scale(1.14);filter:brightness(3);opacity:0}}
+@keyframes celSpin{to{transform:rotate(360deg)}}
+@keyframes celRing{0%{opacity:.75;transform:scale(.7)}100%{opacity:0;transform:scale(3.6)}}
+@keyframes celFlash{0%{opacity:.85;transform:scale(.2)}100%{opacity:0;transform:scale(1)}}
+@keyframes celShake{0%{transform:translateY(7px)}35%{transform:translateY(-4px)}70%{transform:translateY(2px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){#cel,#cel *,.rank.celpop>*,.pbnew{animation:none!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -2165,11 +2223,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     });
   }
   function practiceLine() { return 'Practice run: not saved. Switch to Test to set a personal best.'; }
-  // saves v if it beats the old best; returns the previous best (null if none) and whether it is new
+  // saves v if it beats the old best; returns the previous best (null if none), whether it is new,
+  // and the overall rank before and after (null until every test has a result)
   function pbSet(k, v) {
-    var pb = pbAll(), prev = typeof pb[k] === 'number' ? pb[k] : null, isNew = prev == null || v > prev;
+    var pb = pbAll(), prev = typeof pb[k] === 'number' ? pb[k] : null, isNew = prev == null || v > prev, was = overallRank();
     if (isNew) { pb[k] = v; store.set('pitchlab.pb', pb); drawResets(); }
-    return { prev: prev, isNew: isNew };
+    return { prev: prev, isNew: isNew, overallWas: was, overall: overallRank() };
   }
   // ---------- ranks ----------
   // Scores out of 100. Range uses octaves instead (RANGE_OCT, Hasan's steps).
@@ -2409,10 +2468,235 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
   }
   function bestLine(r, unit) { return r.isNew ? 'New personal best!' : 'Personal best: ' + r.prev + (unit || ''); }
 
+  // ---------- celebrations ----------
+  // An animation and a sound for four moments:
+  //  1. a test is finished and ranked: the score counts up, the rank banner drops in and a chime
+  //     plays (each rank has its own: the key climbs and a note is added with every rank);
+  //  2. a new personal best: the same with a burst of sparks and a brighter chime, and when the best
+  //     reaches a higher rank, the full-screen "Rank up" scene;
+  //  3. every test has a result for the first time: the "All tests complete" scene shows the overall rank;
+  //  4. the overall rank goes up: the "Overall rank up" scene.
+  // A scene stays until Continue is pressed. A practice run gets the plain result animation only.
+  // All sounds are made here (no files), go through soundOn so that leaving the page silences them,
+  // and shut the microphone's ear while they play.
+  function reduceMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // build(o) schedules sounds from o.t and returns how long they last (s)
+  function sfx(build) {
+    var c = ctx(); c.resume();
+    var out = c.createGain(), comp = c.createDynamicsCompressor(), keep = c.createOscillator(), kg = c.createGain();
+    out.gain.value = 0.55; kg.gain.value = 0; keep.connect(kg); kg.connect(out); out.connect(comp); comp.connect(c.destination);
+    var o = { c: c, out: out, t: c.currentTime + 0.04, srcs: [keep] }, len = build(o);
+    keep.start(o.t); keep.stop(o.t + len + 0.2); soundOn(out, o.srcs);   // `keep` is first and ends last, so the whole sound stays stoppable
+    eng.muteUntil = Math.max(eng.muteUntil || 0, performance.now() + len * 1000 + 250);
+    return len;
+  }
+  // a bell: a clear tone with soft overtones that rings out
+  function sBell(o, at, midi, dur, vol) {
+    var t = o.t + at, f = m2f(midi), g = o.c.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    g.connect(o.out);
+    [[1, 1], [2, 0.32], [3.01, 0.12], [4.2, 0.05]].forEach(function (p) {
+      if (f * p[0] > 12000) return;
+      var os = o.c.createOscillator(), og = o.c.createGain(); os.frequency.value = f * p[0]; og.gain.value = p[1];
+      os.connect(og); og.connect(g); os.start(t); os.stop(t + dur + 0.05); o.srcs.push(os);
+    });
+  }
+  // brass: a bright tone that swells, for the fanfares
+  function sBrass(o, at, midi, dur, vol) {
+    var t = o.t + at, f = m2f(midi), g = o.c.createGain(), lp = o.c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 1; lp.frequency.setValueAtTime(f * 1.5, t); lp.frequency.linearRampToValueAtTime(f * 5, t + 0.07); lp.frequency.setTargetAtTime(f * 3, t + 0.1, 0.2);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol, t + Math.max(0.04, dur - 0.12)); g.gain.linearRampToValueAtTime(0, t + dur);
+    lp.connect(g); g.connect(o.out);
+    [-6, 6].forEach(function (d) { var os = o.c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = f; os.detune.value = d; os.connect(lp); os.start(t); os.stop(t + dur + 0.05); o.srcs.push(os); });
+  }
+  // a rush of air that rises into the moment the banner lands
+  function sWhoosh(o, at, dur, vol) {
+    var t = o.t + at, n = Math.ceil(o.c.sampleRate * dur), buf = o.c.createBuffer(1, n, o.c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    var src = o.c.createBufferSource(), bp = o.c.createBiquadFilter(), g = o.c.createGain(); src.buffer = buf;
+    bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(5000, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.85); g.gain.linearRampToValueAtTime(0, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(o.out); src.start(t); src.stop(t + dur + 0.02); o.srcs.push(src);
+  }
+  // a low thump under the landing
+  function sBoom(o, at, vol) {
+    var t = o.t + at, os = o.c.createOscillator(), g = o.c.createGain();
+    os.frequency.setValueAtTime(140, t); os.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.6);
+    os.connect(g); g.connect(o.out); os.start(t); os.stop(t + 0.65); o.srcs.push(os);
+  }
+  // a tiny click, for a number that counts up
+  function sTick(o, at, midi, vol) {
+    var t = o.t + at, os = o.c.createOscillator(), g = o.c.createGain();
+    os.type = 'triangle'; os.frequency.value = m2f(midi);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
+    os.connect(g); g.connect(o.out); os.start(t); os.stop(t + 0.07); o.srcs.push(os);
+  }
+  // ticks that climb while a number counts up for `dur` seconds
+  function sCount(o, at, dur, vol) { for (var x = 0; x < dur - 0.03; x += 0.055) sTick(o, at + x, 72 + 19 * (1 - Math.pow(1 - x / dur, 3)), vol); }
+  // Each rank's own chime: an arpeggio up its chord. The key climbs with the rank and every rank adds
+  // a note; from Gold the chord is held, from Platinum sparkles follow, and Master lands on a deep hit.
+  var CEL_ROOT = [60, 60, 62, 64, 65, 67, 69];
+  var CEL_STEPS = [[0, 4], [0, 4, 7], [0, 4, 7, 12], [0, 4, 7, 12, 16], [0, 4, 7, 12, 16, 19], [0, 4, 7, 12, 16, 19, 24], [0, 7, 12, 16, 19, 24, 28]];
+  function sRank(o, at, k, vol) {
+    var st = CEL_STEPS[k], gap = k >= 5 ? 0.075 : 0.09, root = CEL_ROOT[k], end = at + (st.length - 1) * gap, i;
+    if (k === 6) { sBoom(o, at, 0.55); sBrass(o, at, root - 24, 1.7, vol * 0.5); sBrass(o, at, root - 17, 1.7, vol * 0.3); }
+    for (i = 0; i < st.length; i++) sBell(o, at + i * gap, root + st[i], 1.1 + 0.15 * k, vol);
+    if (k >= 3) [0, 4, 7].forEach(function (d) { sBell(o, end, root + 12 + d, 1.7, vol * 0.45); });
+    if (k >= 4) for (i = 0; i < (k - 3) * 4; i++) sBell(o, end + 0.1 + i * 0.07, root + 24 + [0, 7, 12, 4, 16, 7, 19, 12, 24, 16, 28, 19][i % 12], 0.5, vol * 0.22);
+    return end - at + 1.9;
+  }
+  // three quick high notes: a new personal best
+  function sBest(o, at, k, vol) { [24, 28, 31].forEach(function (d, i) { sBell(o, at + i * 0.1, CEL_ROOT[k] + d, 0.7, vol); }); return 1; }
+
+  // sparks: small sound bars and diamonds thrown out from a point, on a canvas over the whole page
+  var fx = { cv: null, parts: [], raf: 0, last: 0 };
+  function rankColors(r) { var k = RANKS.indexOf(r), H = HEXC[k]; return k === 6 ? [H.hi, H.rim, '#ffd0d4', '#8c0d1c'] : [H.hi, H.rim, r.base, '#ffffff']; }
+  function fxBurst(x, y, n, cols, power) {
+    if (reduceMotion()) return;
+    if (!fx.cv) { fx.cv = document.createElement('canvas'); fx.cv.id = 'fx'; fx.cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(fx.cv); }
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.7, sp = power * (0.3 + Math.random() * 0.9);
+      fx.parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - power * 0.25, w: 4 + Math.random() * 4, h: 8 + Math.random() * 14, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 12,
+        c: cols[i % cols.length], life: 0, max: 1.3 + Math.random() * 1.3, kind: i % 3 });
+    }
+    if (!fx.raf) { fx.last = performance.now(); fx.raf = requestAnimationFrame(fxStep); }
+  }
+  function fxStep(now) {
+    var dt = Math.min(0.05, (now - fx.last) / 1000), dpr = window.devicePixelRatio || 1, cv = fx.cv, w = window.innerWidth, h = window.innerHeight;
+    fx.last = now;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    fx.parts = fx.parts.filter(function (p) {
+      p.life += dt; if (p.life > p.max || p.y > h + 40) return false;
+      p.vy += 900 * dt; p.vx *= 1 - 1.4 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      g.save(); g.globalAlpha = Math.min(1, (p.max - p.life) / 0.4); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c;
+      g.beginPath();
+      if (p.kind === 2) { g.moveTo(0, -p.w); g.lineTo(p.w, 0); g.lineTo(0, p.w); g.lineTo(-p.w, 0); }
+      else if (g.roundRect) g.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, p.w / 2); else g.rect(-p.w / 2, -p.h / 2, p.w, p.h);
+      g.fill(); g.restore();
+      return true;
+    });
+    fx.raf = fx.parts.length ? requestAnimationFrame(fxStep) : 0;
+  }
+  // count a number up inside a text node; calls done(false) if the node left the page meanwhile
+  function countUp(node, target, dec, dur, done) {
+    var t0 = performance.now(), last = target.toFixed(dec);
+    if (reduceMotion() || !dur) { node.nodeValue = last; done(true); return; }
+    (function step(now) {
+      if (!document.contains(node)) { done(false); return; }
+      var p = Math.min(1, (now - t0) / dur);
+      node.nodeValue = p < 1 ? (target * (1 - Math.pow(1 - p, 3))).toFixed(dec) : last;
+      if (p < 1) requestAnimationFrame(step); else done(true);
+    })(t0);
+  }
+
+  // The result animation inside a test's own result box (el holds the big score and the rank).
+  // o: { rank, best (a new personal best), quiet (a scene follows, which brings its own sound) }
+  function celInline(el, o, then) {
+    var big = el && el.querySelector('.big'), node = big && big.firstChild, rk = el && el.querySelector('.rank'), k = RANKS.indexOf(o.rank);
+    if (!node || node.nodeType !== 3 || !rk) { if (then) then(); return; }
+    var target = parseFloat(node.nodeValue), dec = (node.nodeValue.split('.')[1] || '').length, dur = reduceMotion() ? 0 : 500 + 6 * Math.min(100, o.pct), note = el.querySelector('.muted');
+    rk.style.visibility = 'hidden';
+    try {
+      sfx(function (s) {
+        if (dur) sCount(s, 0, dur / 1000, 0.07);
+        if (o.quiet) return dur / 1000 + 0.1;
+        var len = sRank(s, dur / 1000, k, 0.3);
+        return dur / 1000 + (o.best ? Math.max(len, 0.55 + sBest(s, dur / 1000 + 0.55, k, 0.26)) : len);
+      });
+    } catch (e) { }
+    countUp(node, target, dec, dur, function (there) {
+      rk.style.visibility = '';
+      if (there) {
+        rk.classList.add('celpop');
+        if (o.best && note) note.classList.add('pbnew');
+        if (o.best && !o.quiet) { var b = big.getBoundingClientRect(); fxBurst(b.left + Math.min(b.width, 160) / 2, b.top + b.height / 2, 46, rankColors(o.rank), 520); }
+      }
+      if (then) then();
+    });
+  }
+
+  // The full-screen scenes. s: { kind: 'up' | 'all', kicker, from (rank, for 'up'), to (rank), sub, num, dec, unit, note }
+  var cel = { el: null, queue: [], timers: [], back: null };
+  function celBuild() {
+    var E = document.createElement('div'); E.id = 'cel'; E.hidden = true; E.setAttribute('role', 'dialog'); E.setAttribute('aria-modal', 'true'); E.setAttribute('aria-labelledby', 'celName');
+    E.innerHTML = '<div class="celbox"><div class="celkick" id="celKick"></div><div class="celstage"><div class="celrays"></div><div class="celring"></div><div class="celring"></div><div class="celring"></div><div class="celflash"></div><div id="celArt" style="display:contents"></div></div>'
+      + '<h2 class="celname" id="celName"></h2><div class="celsub" id="celSub"></div><div class="celscore" id="celScore"></div><div class="celnote" id="celNote"></div><button class="btn" id="celOk">Continue</button></div>';
+    document.body.appendChild(E); cel.el = E;
+    $('celOk').onclick = celNext;
+    E.addEventListener('keydown', function (e) { if (e.key === 'Escape') { cel.queue = []; celNext(); } else if (e.key === 'Tab') { e.preventDefault(); $('celOk').focus(); } });
+  }
+  function celClear() { cel.timers.forEach(clearTimeout); cel.timers = []; }
+  function celRun(scenes) { cel.back = document.activeElement; cel.queue = scenes.slice(); celNext(); }
+  function celOpen() { return !!cel.el && !cel.el.hidden; }
+  function celNext() {
+    celClear(); if (celOpen()) stopSound();
+    var s = cel.queue.shift();
+    if (s) { celShow(s); return; }
+    if (cel.el) cel.el.hidden = true;
+    if (cel.back && cel.back.focus && document.contains(cel.back)) cel.back.focus();
+    cel.back = null;
+  }
+  function celClose() { cel.queue = []; if (celOpen()) celNext(); }
+  function celShow(s) {
+    if (!cel.el) celBuild();
+    var E = cel.el, k = RANKS.indexOf(s.to), H = HEXC[k], hit = s.kind === 'all' ? 1.45 : 0.6, later = function (ms, fn) { cel.timers.push(setTimeout(fn, ms)); };
+    E.className = k === 6 ? 'master' : ''; E.hidden = false;
+    E.style.setProperty('--r-hi', H.hi); E.style.setProperty('--r-base', H.rim);
+    $('celKick').textContent = s.kicker;
+    $('celArt').innerHTML = (s.from ? '<div class="celold">' + rankBanner(s.from) + '</div>' : '<div class="celdots">' + SCORED.concat('range').map(function () { return '<i></i>'; }).join('') + '</div>') + '<div class="celnew">' + rankBanner(s.to) + '</div>';
+    $('celName').textContent = s.to.name;
+    $('celSub').textContent = s.from ? s.sub + ' · ' + s.from.name + ' → ' + s.to.name : s.sub;
+    $('celScore').innerHTML = (0).toFixed(s.dec) + '<small>' + s.unit + '</small>'; $('celNote').textContent = s.note || '';
+    void E.offsetWidth;   // so the animations start again for the next scene
+    E.classList.add(s.kind);
+    try {
+      sfx(function (o) {
+        var root = CEL_ROOT[k], i;
+        if (s.kind === 'all') {   // six climbing notes, one per test, then the fanfare
+          for (i = 0; i < 6; i++) sBell(o, 0.1 + i * 0.13, [72, 74, 76, 77, 79, 81][i], 0.5, 0.22);
+          sWhoosh(o, hit - 0.5, 0.5, 0.2);
+          [0, 0.15, 0.3].forEach(function (d) { sBrass(o, hit - 0.45 + d, root + 7, 0.12, 0.16); });
+        } else sWhoosh(o, 0, hit, 0.22);
+        sBoom(o, hit, 0.5);
+        if (s.big || s.kind === 'all') { [5, 9, 12].forEach(function (d) { sBrass(o, hit, root + d, 0.34, 0.13); }); [0, 4, 7, 12].forEach(function (d) { sBrass(o, hit + 0.36, root + d, 1.3, 0.13); }); return hit + 0.36 + sRank(o, hit + 0.36, k, 0.3) + 0.2; }
+        [0, 4, 7].forEach(function (d) { sBrass(o, hit, root + d, 0.9, 0.13); });
+        return hit + sRank(o, hit, k, 0.3) + 0.2;
+      });
+    } catch (e) { }
+    if (s.kind === 'all') [].forEach.call(E.querySelectorAll('.celdots i'), function (d, i) { later(100 + i * 130, function () { d.classList.add('on'); }); });
+    later(hit * 1000, function () {
+      E.classList.add('go');
+      var st = E.querySelector('.celstage').getBoundingClientRect(), n = s.kind === 'all' ? 220 : s.big ? 180 : 130;
+      fxBurst(st.left + st.width / 2, st.top + st.height * 0.46, n, rankColors(s.to), 760);
+      if (s.kind === 'all' || s.big) later(450, function () { fxBurst(st.left + st.width / 2, st.top + st.height * 0.3, 90, rankColors(s.to), 560); });
+      later(500, function () { countUp($('celScore').firstChild, s.num, s.dec, 700, function () { }); });
+      later(1000, function () { $('celOk').focus({ preventScroll: true }); });
+    });
+  }
+
+  // Called when a test ends. k: the test (a personal best key), v: this run's result (a score, or
+  // semitones for the range), pbr: what pbSet returned (null for a practice run), el: the result box.
+  function celebrate(k, v, pbr, el) {
+    var isR = k === 'range', rk = function (x) { return isR ? rankForRange(x) : rankFor(x); }, ix = function (r) { return RANKS.indexOf(r); };
+    var r = rk(v), was = pbr && pbr.prev != null ? rk(pbr.prev) : null, scenes = [], here = tab;
+    if (pbr && pbr.isNew && was && ix(r) > ix(was)) scenes.push({ kind: 'up', kicker: 'Rank up', from: was, to: r, sub: PB_NAMES[k], num: isR ? +octaves(v) : v, dec: isR ? 1 : 0, unit: isR ? ' octaves' : '/100', note: 'New personal best' });
+    if (pbr && pbr.isNew && pbr.overall) {
+      var avg = Math.round(mean(SCORED.map(pbGet)));
+      if (!pbr.overallWas) scenes.push({ kind: 'all', kicker: 'All tests complete', to: pbr.overall, sub: 'Your overall rank', num: avg, dec: 0, unit: '/100', note: 'The average of your best scores' });
+      else if (ix(pbr.overall) > ix(pbr.overallWas)) scenes.push({ kind: 'up', big: true, kicker: 'Overall rank up', from: pbr.overallWas, to: pbr.overall, sub: 'Overall rank', num: avg, dec: 0, unit: '/100', note: 'The average of your best scores' });
+    }
+    celInline(el, { rank: r, best: !!(pbr && pbr.isNew), quiet: scenes.length > 0, pct: isR ? Math.min(100, v / 72 * 100) : v }, function () {
+      if (scenes.length) setTimeout(function () { if (tab === here) celRun(scenes); }, 350);
+    });
+  }
+
   function showView(route) {
     var r = ROUTES[route] || ['home'], was = tab;
     tab = r[0];
     if (tab !== was || (tab === 'ex' && r[1] !== ex.kind)) stopSound(); // leaving a page silences its notes at once
+    celClose();   // a celebration never follows to another page
     if (game.running && tab !== 'game') gameStop(); // leaving a running test stops it
     if (ex.running && r[1] !== ex.kind) exStop();
     if (tq.running && tab !== 'tone') tqStop();
@@ -2564,7 +2848,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     } else tips.push('No singing was detected. Check that the mic level bar moves when you sing.');
     var pbr = game.practice ? null : pbSet('pitch', total);
     $('gFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + (pbr ? bestLine(pbr) : practiceLine()) + '</div>' + rankHTML(rankFor(total)) + '</div><div><h3>' + (total >= 90 ? 'Perfect pitch territory' : total >= 75 ? 'Great ear' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>';
-    $('gFinal').hidden = false;
+    $('gFinal').hidden = false; celebrate('pitch', total, pbr, $('gFinal'));
   }
   function gameStop() {
     game.token++; game.running = false; game.idx = -1; game.target = null; setPhase('idle', 1); stopSound(); drawModes();
@@ -2725,10 +3009,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     var tLo = Math.round(T.lo), tHi = Math.max(Math.round(T.hi), tLo + 1);
     saved.abs = null; store.set('pitchlab.abs', null);
     saved.use = { lo: lo, hi: hi, tlo: tLo, thi: tHi, est: est };
-    store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi; pbSet('range', hi - lo);    rebuildPresets(true);
+    store.set('pitchlab.range', saved.use); REG_CTX.useTop = hi; var pbr = pbSet('range', hi - lo);    rebuildPresets(true);
     rng.step = 'done'; setRangeUI(); $('rNext').hidden = true;
     $('rMsg').textContent = 'Done. Your range is ' + noteName(lo) + ' to ' + noteName(hi) + ' (' + spanText(lo, hi) + '). ' + rangeBand(hi - lo).text;
-    showResults();
+    showResults(); celebrate('range', hi - lo, pbr, $('rOct'));
     $('rResult').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
@@ -3088,7 +3372,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     $('exMsg').textContent = 'You held ' + noteName(L.lock) + ' for ' + sec.toFixed(1) + ' seconds. Score: ' + sc.score + ' out of 100.';
     var tip = sec < 10 ? 'Most adults manage 10–20 seconds at first. Breathe low into your belly, not your shoulders, and let the air out slowly.' : sec < 20 ? 'A good, solid breath. Practising this daily usually adds a few seconds every week.' : sec < full ? 'A strong breath: most adults stop between 15 and 25 seconds. Full marks for length need ' + full + ' seconds.' : 'Excellent breath control. ' + full + ' seconds or more is the level of a trained singer.';
     var tip2 = wob >= 12 ? ' Your pitch moved a bit while holding; try a softer, relaxed sound and keep the volume even.' : '';
-    exResult('<div class="final"><div><div class="big">' + sc.score + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(sc.score)) + '</div><div><h3>' + sec.toFixed(1) + ' seconds, ' + steady + '</h3><ul class="tips"><li>Length: ' + sc.duration + '/100. Steadiness: ' + sc.steadiness + '/100.</li><li>Your pitch stayed within about ±' + Math.round(wob) + ' cents (100 cents = one semitone).</li><li>' + tip + tip2 + '</li></ul></div></div>');
+    exResult('<div class="final"><div><div class="big">' + sc.score + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(sc.score)) + '</div><div><h3>' + sec.toFixed(1) + ' seconds, ' + steady + '</h3><ul class="tips"><li>Length: ' + sc.duration + '/100. Steadiness: ' + sc.steadiness + '/100.</li><li>Your pitch stayed within about ±' + Math.round(wob) + ' cents (100 cents = one semitone).</li><li>' + tip + tip2 + '</li></ul></div></div>'); celebrate('long', sc.score, pbr, $('exResult'));
   }
 
   // --- Scale match: five notes from a scale that changes every run ---
@@ -3170,7 +3454,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     var tips = [];
     tips.push(total >= 90 ? 'Excellent. Press start for a different scale, and redo the range test now and then so the scales move with your voice.' : total >= 60 ? 'Good. Each note scores how close you landed (70%) and how steady you held it (30%).' : 'Keep at it. Hum the note quietly first, then open into the vowel.');
     if (heard.length && Math.abs(bias) >= 20) tips.push('You tend to land ' + (bias > 0 ? 'sharp (a bit high)' : 'flat (a bit low)') + ', by about ' + Math.round(Math.abs(bias)) + ' cents.');
-    exResult('<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + (pbr ? bestLine(pbr) : practiceLine()) + '</div>' + rankHTML(rankFor(total)) + '</div><div><h3>' + (total >= 90 ? 'Spot-on scale' : total >= 60 ? 'Nice work' : 'Warming up') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>');
+    exResult('<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + (pbr ? bestLine(pbr) : practiceLine()) + '</div>' + rankHTML(rankFor(total)) + '</div><div><h3>' + (total >= 90 ? 'Spot-on scale' : total >= 60 ? 'Nice work' : 'Warming up') + '</h3><ul class="tips"><li>' + tips.join('</li><li>') + '</li></ul></div></div>'); celebrate('scale', total, pbr, $('exResult'));
   }
 
   // --- Siren: record a slide, measure how low and high it went ---
@@ -3334,7 +3618,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       + '<div><div class="row between"><h3>Your tone colour</h3><span class="pill">not scored</span></div><div class="tonewords">' + capital(P.words.join(', ')) + '</div>'
       + '<div class="toneslider" role="img" aria-label="Tone colour: ' + Math.round(P.pos * 100) + ' percent of the way from dark to bright"><i style="left:' + Math.round(P.pos * 100) + '%"></i></div><div class="tonescale"><span>Dark</span><span>Balanced</span><span>Bright</span></div>'
       + '<ul class="tips">' + tips.join('') + '</ul><p class="muted" style="font-size:13px;margin-top:8px">There is no right or wrong tone colour, and these words are never scored. Clarity, ring, evenness and steadiness are. A voice with a strong ring usually also measures brighter.</p></div></div>';
-    $('tqFinal').hidden = false;
+    $('tqFinal').hidden = false; celebrate('tone', R.score, pbr, $('tqFinal'));
     $('tqFinal').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   // The live overtones of the voice (0-5 kHz), with the 2-4 kHz ring zone marked.
@@ -3633,7 +3917,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       + (tips.length ? '<ul class="tips" style="margin-top:12px"><li>' + tips.join('</li><li>') + '</li></ul>' : '')
       + '<p class="muted" style="font-size:12px;margin-top:10px">Your score is the average of the two jumps and two slides.</p></div>'
       + '<div><h3>Your pitch lines</h3><div class="ntkey">' + key(C.sky, 'on the first note') + key(C.coral, 'on the way') + key(C.warn, 'settling or off the note') + key(C.good, 'on the note') + '</div><div class="ntlist">' + items + '</div></div></div>';
-    $('ntFinal').hidden = false; ntPlots();
+    $('ntFinal').hidden = false; ntPlots(); celebrate('trans', total, pbr, $('ntFinal'));
     $('ntFinal').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
