@@ -2470,84 +2470,111 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
 
   // ---------- celebrations ----------
   // An animation and a sound for four moments:
-  //  1. a test is finished and ranked: the score counts up, the rank banner drops in and a chime
-  //     plays (each rank has its own: the key climbs and a note is added with every rank);
-  //  2. a new personal best: the same with a burst of sparks and a brighter chime, and when the best
-  //     reaches a higher rank, the full-screen "Rank up" scene;
+  //  1. a test is finished and ranked: the score counts up, the rank banner drops in and the rank's
+  //     sound plays (a deep hit and a warm chord, heavier and wider with every rank: see sLand);
+  //  2. a new personal best: the same with a burst of sparks and one clear note on top, and when the
+  //     best reaches a higher rank, the full-screen "Rank up" scene;
   //  3. every test has a result for the first time: the "All tests complete" scene shows the overall rank;
   //  4. the overall rank goes up: the "Overall rank up" scene.
   // A scene stays until Continue is pressed. A practice run gets the plain result animation only.
   // All sounds are made here (no files), go through soundOn so that leaving the page silences them,
   // and shut the microphone's ear while they play.
   function reduceMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  // build(o) schedules sounds from o.t and returns how long they last (s)
+  // build(o) schedules sounds from o.t and returns how long they last (s). Everything goes into one
+  // bus with a little hall reverb behind it (the reverb is what keeps it from sounding like a toy),
+  // then a master gain that soundOn / stopSound can silence at once, tails included.
+  var celIR = null;
   function sfx(build) {
     var c = ctx(); c.resume();
-    var out = c.createGain(), comp = c.createDynamicsCompressor(), keep = c.createOscillator(), kg = c.createGain();
-    out.gain.value = 0.55; kg.gain.value = 0; keep.connect(kg); kg.connect(out); out.connect(comp); comp.connect(c.destination);
-    var o = { c: c, out: out, t: c.currentTime + 0.04, srcs: [keep] }, len = build(o);
-    keep.start(o.t); keep.stop(o.t + len + 0.2); soundOn(out, o.srcs);   // `keep` is first and ends last, so the whole sound stays stoppable
+    if (!celIR || celIR.sampleRate !== c.sampleRate) {   // the hall: 2.6 s of noise that dies away
+      var n = Math.round(c.sampleRate * 2.6); celIR = c.createBuffer(2, n, c.sampleRate);
+      for (var ch = 0; ch < 2; ch++) { var d = celIR.getChannelData(ch); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+    }
+    var bus = c.createGain(), rev = c.createConvolver(), wet = c.createGain(), master = c.createGain(), comp = c.createDynamicsCompressor(), keep = c.createOscillator(), kg = c.createGain();
+    rev.buffer = celIR; wet.gain.value = 0.3; master.gain.value = 0.6; kg.gain.value = 0;
+    bus.connect(master); bus.connect(rev); rev.connect(wet); wet.connect(master); master.connect(comp); comp.connect(c.destination); keep.connect(kg); kg.connect(bus);
+    var o = { c: c, out: bus, t: c.currentTime + 0.04, srcs: [keep] }, len = build(o) + 1.2;   // + the hall's tail
+    keep.start(o.t); keep.stop(o.t + len + 0.2); soundOn(master, o.srcs);   // `keep` is first and ends last, so the whole sound stays stoppable
     eng.muteUntil = Math.max(eng.muteUntil || 0, performance.now() + len * 1000 + 250);
     return len;
   }
-  // a bell: a clear tone with soft overtones that rings out
-  function sBell(o, at, midi, dur, vol) {
-    var t = o.t + at, f = m2f(midi), g = o.c.createGain();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    g.connect(o.out);
-    [[1, 1], [2, 0.32], [3.01, 0.12], [4.2, 0.05]].forEach(function (p) {
-      if (f * p[0] > 12000) return;
-      var os = o.c.createOscillator(), og = o.c.createGain(); os.frequency.value = f * p[0]; og.gain.value = p[1];
-      os.connect(og); og.connect(g); os.start(t); os.stop(t + dur + 0.05); o.srcs.push(os);
-    });
-  }
-  // brass: a bright tone that swells, for the fanfares
-  function sBrass(o, at, midi, dur, vol) {
-    var t = o.t + at, f = m2f(midi), g = o.c.createGain(), lp = o.c.createBiquadFilter();
-    lp.type = 'lowpass'; lp.Q.value = 1; lp.frequency.setValueAtTime(f * 1.5, t); lp.frequency.linearRampToValueAtTime(f * 5, t + 0.07); lp.frequency.setTargetAtTime(f * 3, t + 0.1, 0.2);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol, t + Math.max(0.04, dur - 0.12)); g.gain.linearRampToValueAtTime(0, t + dur);
-    lp.connect(g); g.connect(o.out);
-    [-6, 6].forEach(function (d) { var os = o.c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = f; os.detune.value = d; os.connect(lp); os.start(t); os.stop(t + dur + 0.05); o.srcs.push(os); });
-  }
-  // a rush of air that rises into the moment the banner lands
-  function sWhoosh(o, at, dur, vol) {
-    var t = o.t + at, n = Math.ceil(o.c.sampleRate * dur), buf = o.c.createBuffer(1, n, o.c.sampleRate), d = buf.getChannelData(0);
+  function sNoise(o, dur) {
+    var n = Math.ceil(o.c.sampleRate * dur), buf = o.c.createBuffer(1, n, o.c.sampleRate), d = buf.getChannelData(0);
     for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    var src = o.c.createBufferSource(), bp = o.c.createBiquadFilter(), g = o.c.createGain(); src.buffer = buf;
-    bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(5000, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.85); g.gain.linearRampToValueAtTime(0, t + dur);
-    src.connect(bp); bp.connect(g); g.connect(o.out); src.start(t); src.stop(t + dur + 0.02); o.srcs.push(src);
+    var src = o.c.createBufferSource(); src.buffer = buf; o.srcs.push(src); return src;
   }
-  // a low thump under the landing
-  function sBoom(o, at, vol) {
+  // the landing: a deep drop with a soft thud on top. weight 0..1 makes it lower and longer.
+  function sHit(o, at, vol, weight) {
+    var t = o.t + at, os = o.c.createOscillator(), g = o.c.createGain(), len = 0.5 + 0.7 * weight;
+    os.frequency.setValueAtTime(130 - 30 * weight, t); os.frequency.exponentialRampToValueAtTime(46 - 12 * weight, t + 0.3);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+    os.connect(g); g.connect(o.out); os.start(t); os.stop(t + len + 0.05); o.srcs.push(os);
+    var nz = sNoise(o, 0.2), lp = o.c.createBiquadFilter(), ng = o.c.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 700 + 500 * weight;
+    ng.gain.setValueAtTime(vol * 0.7, t); ng.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+    nz.connect(lp); lp.connect(ng); ng.connect(o.out); nz.start(t); nz.stop(t + 0.2);
+  }
+  // one voice of a warm chord: it swells in, opens up, and fades slowly
+  function sPad(o, at, midi, dur, vol) {
+    var t = o.t + at, f = m2f(midi), g = o.c.createGain(), lp = o.c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 0.7; lp.frequency.setValueAtTime(Math.min(900, f * 2), t); lp.frequency.linearRampToValueAtTime(Math.min(2600, f * 6), t + 0.45); lp.frequency.setTargetAtTime(Math.min(1200, f * 3), t + 0.5, 0.8);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.07); g.gain.setTargetAtTime(0, t + 0.25, dur / 3.5);
+    lp.connect(g); g.connect(o.out);
+    [-8, 0, 8].forEach(function (d, i) { var os = o.c.createOscillator(); os.type = i === 1 ? 'triangle' : 'sawtooth'; os.frequency.value = f; os.detune.value = d; os.connect(lp); os.start(t); os.stop(t + dur + 0.1); o.srcs.push(os); });
+  }
+  // a single clean, glassy note that rings into the hall
+  function sPing(o, at, midi, dur, vol) {
+    var t = o.t + at, f = m2f(midi), g = o.c.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    g.connect(o.out);
+    [[1, 1], [2, 0.12]].forEach(function (p) { var os = o.c.createOscillator(), og = o.c.createGain(); os.frequency.value = f * p[0]; og.gain.value = p[1]; os.connect(og); og.connect(g); os.start(t); os.stop(t + dur + 0.05); o.srcs.push(os); });
+  }
+  // air: a soft metallic wash over the chord
+  function sShimmer(o, at, dur, vol) {
+    var t = o.t + at, nz = sNoise(o, dur), hp = o.c.createBiquadFilter(), g = o.c.createGain();
+    hp.type = 'bandpass'; hp.frequency.value = 6500; hp.Q.value = 0.6;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    nz.connect(hp); hp.connect(g); g.connect(o.out); nz.start(t); nz.stop(t + dur);
+  }
+  // a rush that builds into the landing and stops dead on it
+  function sRise(o, at, dur, vol) {
+    var t = o.t + at, nz = sNoise(o, dur), bp = o.c.createBiquadFilter(), g = o.c.createGain();
+    bp.type = 'bandpass'; bp.Q.value = 0.9; bp.frequency.setValueAtTime(180, t); bp.frequency.exponentialRampToValueAtTime(2600, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.25, t + dur * 0.5); g.gain.linearRampToValueAtTime(vol, t + dur - 0.01); g.gain.linearRampToValueAtTime(0, t + dur);
+    nz.connect(bp); bp.connect(g); g.connect(o.out); nz.start(t); nz.stop(t + dur + 0.01);
+  }
+  // a soft, dry click, for a number that counts up
+  function sTick(o, at, vol) {
+    var t = o.t + at, nz = sNoise(o, 0.03), bp = o.c.createBiquadFilter(), g = o.c.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 2.5;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.025);
+    nz.connect(bp); bp.connect(g); g.connect(o.out); nz.start(t); nz.stop(t + 0.03);
+  }
+  // a muffled drum, one per test, on the "All tests complete" scene
+  function sTok(o, at, vol) {
     var t = o.t + at, os = o.c.createOscillator(), g = o.c.createGain();
-    os.frequency.setValueAtTime(140, t); os.frequency.exponentialRampToValueAtTime(42, t + 0.35);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.6);
-    os.connect(g); g.connect(o.out); os.start(t); os.stop(t + 0.65); o.srcs.push(os);
+    os.frequency.setValueAtTime(170, t); os.frequency.exponentialRampToValueAtTime(72, t + 0.12);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+    os.connect(g); g.connect(o.out); os.start(t); os.stop(t + 0.25); o.srcs.push(os);
   }
-  // a tiny click, for a number that counts up
-  function sTick(o, at, midi, vol) {
-    var t = o.t + at, os = o.c.createOscillator(), g = o.c.createGain();
-    os.type = 'triangle'; os.frequency.value = m2f(midi);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
-    os.connect(g); g.connect(o.out); os.start(t); os.stop(t + 0.07); o.srcs.push(os);
+  // clicks that slow down as the number settles, like a counter coming to rest
+  function sCount(o, at, dur, vol) { for (var j = 1; j <= 14; j++) sTick(o, at + dur * (1 - Math.pow(1 - j / 14.5, 1 / 3)), vol); }
+  // Each rank's landing: one hit and one chord in D, low and warm. A higher rank does not get a
+  // jingle, it gets weight: a deeper hit, a wider chord, a longer tail and, from Platinum, air on top.
+  // Rookie to Silver have no third (open and plain), Gold to Diamond are major, Master is minor.
+  // CEL_SOUND 'minimal' leaves the chord out: the hit and one clean low note.
+  var CEL_SOUND = 'cinematic';
+  var CEL_CHORD = [[0, 7], [0, 7, 12], [0, 7, 12, 14], [-12, 0, 7, 12, 16], [-12, 0, 7, 12, 16, 19], [-12, 0, 7, 12, 14, 16, 19, 24], [-24, -12, 0, 7, 12, 15, 19]];
+  function sLand(o, at, k, vol, big) {
+    var w = k / 6, len = 1.4 + 0.35 * k + (big ? 0.8 : 0), ch = CEL_CHORD[k];
+    sHit(o, at, vol * (0.9 + 0.5 * w) * (big ? 1.25 : 1), big ? Math.min(1, w + 0.3) : w);
+    if (CEL_SOUND === 'minimal') { sPing(o, at, 50, len, vol * 0.5); sPing(o, at + 0.02, 57, len, vol * 0.25); if (k >= 3) sPing(o, at + 0.04, 62, len, vol * 0.2); return len; }
+    ch.forEach(function (d) { sPad(o, at, 50 + d, len, vol * (d < 0 ? 0.5 : 0.34) / Math.sqrt(ch.length / 3)); });
+    if (k >= 4 || big) sShimmer(o, at, 0.9 + 0.25 * k, vol * 0.1);
+    return len;
   }
-  // ticks that climb while a number counts up for `dur` seconds
-  function sCount(o, at, dur, vol) { for (var x = 0; x < dur - 0.03; x += 0.055) sTick(o, at + x, 72 + 19 * (1 - Math.pow(1 - x / dur, 3)), vol); }
-  // Each rank's own chime: an arpeggio up its chord. The key climbs with the rank and every rank adds
-  // a note; from Gold the chord is held, from Platinum sparkles follow, and Master lands on a deep hit.
-  var CEL_ROOT = [60, 60, 62, 64, 65, 67, 69];
-  var CEL_STEPS = [[0, 4], [0, 4, 7], [0, 4, 7, 12], [0, 4, 7, 12, 16], [0, 4, 7, 12, 16, 19], [0, 4, 7, 12, 16, 19, 24], [0, 7, 12, 16, 19, 24, 28]];
-  function sRank(o, at, k, vol) {
-    var st = CEL_STEPS[k], gap = k >= 5 ? 0.075 : 0.09, root = CEL_ROOT[k], end = at + (st.length - 1) * gap, i;
-    if (k === 6) { sBoom(o, at, 0.55); sBrass(o, at, root - 24, 1.7, vol * 0.5); sBrass(o, at, root - 17, 1.7, vol * 0.3); }
-    for (i = 0; i < st.length; i++) sBell(o, at + i * gap, root + st[i], 1.1 + 0.15 * k, vol);
-    if (k >= 3) [0, 4, 7].forEach(function (d) { sBell(o, end, root + 12 + d, 1.7, vol * 0.45); });
-    if (k >= 4) for (i = 0; i < (k - 3) * 4; i++) sBell(o, end + 0.1 + i * 0.07, root + 24 + [0, 7, 12, 4, 16, 7, 19, 12, 24, 16, 28, 19][i % 12], 0.5, vol * 0.22);
-    return end - at + 1.9;
-  }
-  // three quick high notes: a new personal best
-  function sBest(o, at, k, vol) { [24, 28, 31].forEach(function (d, i) { sBell(o, at + i * 0.1, CEL_ROOT[k] + d, 0.7, vol); }); return 1; }
+  // one clear note over the landing: a new personal best
+  function sBest(o, at, vol) { sPing(o, at, 69, 1.8, vol); sPing(o, at + 0.012, 81, 1.2, vol * 0.18); return 1.8; }
 
   // sparks: small sound bars and diamonds thrown out from a point, on a canvas over the whole page
   var fx = { cv: null, parts: [], raf: 0, last: 0 };
@@ -2600,10 +2627,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     rk.style.visibility = 'hidden';
     try {
       sfx(function (s) {
-        if (dur) sCount(s, 0, dur / 1000, 0.07);
-        if (o.quiet) return dur / 1000 + 0.1;
-        var len = sRank(s, dur / 1000, k, 0.3);
-        return dur / 1000 + (o.best ? Math.max(len, 0.55 + sBest(s, dur / 1000 + 0.55, k, 0.26)) : len);
+        if (dur) sCount(s, 0, dur / 1000, 0.05);
+        if (o.quiet) return dur / 1000;
+        var len = sLand(s, dur / 1000, k, 0.3);
+        return dur / 1000 + (o.best ? Math.max(len, 0.18 + sBest(s, dur / 1000 + 0.18, 0.2)) : len);
       });
     } catch (e) { }
     countUp(node, target, dec, dur, function (there) {
@@ -2653,16 +2680,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     E.classList.add(s.kind);
     try {
       sfx(function (o) {
-        var root = CEL_ROOT[k], i;
-        if (s.kind === 'all') {   // six climbing notes, one per test, then the fanfare
-          for (i = 0; i < 6; i++) sBell(o, 0.1 + i * 0.13, [72, 74, 76, 77, 79, 81][i], 0.5, 0.22);
-          sWhoosh(o, hit - 0.5, 0.5, 0.2);
-          [0, 0.15, 0.3].forEach(function (d) { sBrass(o, hit - 0.45 + d, root + 7, 0.12, 0.16); });
-        } else sWhoosh(o, 0, hit, 0.22);
-        sBoom(o, hit, 0.5);
-        if (s.big || s.kind === 'all') { [5, 9, 12].forEach(function (d) { sBrass(o, hit, root + d, 0.34, 0.13); }); [0, 4, 7, 12].forEach(function (d) { sBrass(o, hit + 0.36, root + d, 1.3, 0.13); }); return hit + 0.36 + sRank(o, hit + 0.36, k, 0.3) + 0.2; }
-        [0, 4, 7].forEach(function (d) { sBrass(o, hit, root + d, 0.9, 0.13); });
-        return hit + sRank(o, hit, k, 0.3) + 0.2;
+        if (s.kind === 'all') {   // six muffled drums, one per test, growing, then the rush into the landing
+          for (var i = 0; i < 6; i++) sTok(o, 0.1 + i * 0.13, 0.12 + 0.03 * i);
+          sRise(o, hit - 0.55, 0.55, 0.16);
+        } else sRise(o, 0, hit, 0.16);
+        var len = sLand(o, hit, k, 0.32, s.big || s.kind === 'all');
+        if (s.big || s.kind === 'all') sLand(o, hit + 0.62, k, 0.2);   // a second, softer swell
+        sBest(o, hit + 0.2, 0.14);
+        return hit + len + 0.7;
       });
     } catch (e) { }
     if (s.kind === 'all') [].forEach.call(E.querySelectorAll('.celdots i'), function (d, i) { later(100 + i * 130, function () { d.classList.add('on'); }); });
