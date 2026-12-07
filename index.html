@@ -185,6 +185,13 @@ ul.tips{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:
 footer{color:var(--muted);font-size:12px;line-height:1.6}
 /* home page (Spectrum: each test a colour band, low to high) */
 .home{display:flex;flex-direction:column;gap:12px}
+/* bottom menu: the home page split into Home, Tests, Practice and Ranks */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabbar a{flex:1;max-width:160px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font:600 11px var(--body);text-decoration:none;border-radius:12px}
+.tabbar a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar a[aria-current=page]{color:var(--fg)}
+.tabbar a:focus-visible{outline:2px solid var(--sky);outline-offset:-2px}
+body.has-tabbar{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .home h2.eyebrow{font:700 14px var(--display);text-transform:uppercase;letter-spacing:.16em;color:var(--muted);margin-top:4px}
 .tile{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border:0;transition:transform .15s,filter .15s}
 .tile:hover{filter:brightness(1.06)}
@@ -365,10 +372,10 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 
   <!-- HOME -->
   <section class="home" id="v-home">
-    <div class="profile rankline" id="profile"></div>
-    <button class="tile vtile rankline" data-go="voice-type" id="vtTile"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="10.5" r="4.5"/><path d="M3.5 27c0-5.5 3.8-9 8.5-9s8.5 3.5 8.5 9"/><path d="M22.5 6.5a6.5 6.5 0 0 1 0 8"/><path d="M26 3.5a11.5 11.5 0 0 1 0 14" opacity=".5"/></svg></span><div><h3>Voice Type</h3><p id="vtTileP"></p></div><span id="vtTileR"></span></button>
-    <h2 class="eyebrow">Tests</h2>
-    <div class="tlist">
+    <div class="profile rankline" id="profile" data-ht="home"></div>
+    <button class="tile vtile rankline" data-go="voice-type" id="vtTile" data-ht="home"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="10.5" r="4.5"/><path d="M3.5 27c0-5.5 3.8-9 8.5-9s8.5 3.5 8.5 9"/><path d="M22.5 6.5a6.5 6.5 0 0 1 0 8"/><path d="M26 3.5a11.5 11.5 0 0 1 0 14" opacity=".5"/></svg></span><div><h3>Voice Type</h3><p id="vtTileP"></p></div><span id="vtTileR"></span></button>
+    <h2 class="eyebrow" data-ht="tests">Tests</h2>
+    <div class="tlist" data-ht="tests">
       <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24"/><path d="M10 6h12"/><path d="M10 26h12"/><circle cx="16" cy="13" r="2.5" fill="currentColor"/><circle cx="16" cy="19" r="2.5" fill="currentColor"/></svg></span><div><h3>Range finder</h3><p>The lowest and highest note you can reach.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="tone-quality"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="3" fill="currentColor"/><path d="M15 10a8.5 8.5 0 0 1 0 12"/><path d="M20 6a14 14 0 0 1 0 20"/><path d="M25 2.5a19 19 0 0 1 0 27" opacity=".45"/></svg></span><div><h3>Tone quality</h3><p>How clear and ringing you sound.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22h26" opacity=".35"/><path d="M3 10h26" opacity=".35"/><circle cx="10" cy="16" r="4"/><circle cx="22" cy="16" r="4" fill="currentColor"/><path d="M14 16h4"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
@@ -376,21 +383,27 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <button class="tile tt" data-go="note-transition"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="23" r="3.5" fill="currentColor"/><circle cx="25" cy="9" r="3.5" fill="currentColor"/><path d="M11.5 22.5c6.5-.5 2.5-13 9-13.5"/></svg></span><div><h3>Note transition</h3><p>Jump and slide cleanly between notes.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
       <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h26"/><path d="M3 11v10" opacity=".45"/><path d="M29 11v10" opacity=".45"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
     </div>
-    <h2 class="eyebrow">Exercises</h2>
-    <div class="xlist">
+    <h2 class="eyebrow" data-ht="practice">Exercises</h2>
+    <div class="xlist" data-ht="practice">
       <button class="tile xt" data-go="siren"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24C8 24 9 8 16 8s8 16 13 16"/></svg></span><div><h3>Siren</h3><p>Glide smoothly from low to high and back.</p></div><span class="pb"><small>Best</small><b>–</b></span></button>
     </div>
-    <h2 class="eyebrow">Tools</h2>
-    <div class="tools">
+    <h2 class="eyebrow" data-ht="practice">Tools</h2>
+    <div class="tools" data-ht="practice">
       <button class="tile tw" data-go="live-pitch"><h3>Live pitch</h3><p>The note you're singing, live.</p>
         <svg class="dial" viewBox="0 0 86 46" aria-hidden="true" style="fill:none;stroke-linecap:round;stroke-width:7"><defs><linearGradient id="dialG"><stop offset="0" stop-color="#ff5d73"/><stop offset="1" stop-color="#3ddc97"/></linearGradient></defs><path d="M7 42a36 36 0 0 1 72 0" stroke="var(--line)"/><path d="M7 42a36 36 0 0 1 72 0" stroke="url(#dialG)" stroke-dasharray="70 200"/></svg></button>
       <button class="tile tw" data-go="analyze-clip"><h3>Analyze a clip</h3><p>Upload a recording, see its pitch.</p>
         <svg class="wave" viewBox="0 0 32 22" preserveAspectRatio="xMinYMid meet" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><path d="M4 11v0M8 7v8M12 3v16M16 6v10M20 1v20M24 7v8M28 10v2"/></svg></button>
     </div>
-    <h2 class="eyebrow">Ranks</h2>
-    <div class="ranks" id="rankList"></div>
-    <p class="ranks-note" id="rankNote"></p>
+    <h2 class="eyebrow" data-ht="ranks">Ranks</h2>
+    <div class="ranks" id="rankList" data-ht="ranks"></div>
+    <p class="ranks-note" id="rankNote" data-ht="ranks"></p>
   </section>
+  <nav class="tabbar" id="tabbar" aria-label="Main menu">
+    <a href="#" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+    <a href="#tests" data-tab="tests"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Tests</a>
+    <a href="#practice" data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c4 0 4-12 9-12s5 12 9 12"/></svg>Practice</a>
+    <a href="#ranks" data-tab="ranks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v9l-5 4-5-4z"/><path d="M9 21h6"/></svg>Ranks</a>
+  </nav>
 
   <!-- LIVE PITCH -->
   <section class="card" id="v-tuner" hidden>
@@ -2714,9 +2727,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     });
   }
 
+  var HOME_TABS = ['', 'tests', 'practice', 'ranks']; // pages of the bottom menu
   function showView(route) {
     var r = ROUTES[route] || ['home'], was = tab;
     tab = r[0];
+    var ht = HOME_TABS.indexOf(route) > 0 ? route : 'home';
+    document.querySelectorAll('[data-ht]').forEach(function (el) { el.hidden = el.dataset.ht !== ht; });
+    document.querySelectorAll('#tabbar a').forEach(function (a) { if (a.dataset.tab === ht) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $('tabbar').hidden = tab !== 'home'; document.body.classList.toggle('has-tabbar', tab === 'home');
+    if (tab === 'home' && was === 'home') window.scrollTo(0, 0);
     if (tab !== was || (tab === 'ex' && r[1] !== ex.kind)) stopSound(); // leaving a page silences its notes at once
     celClose();   // a celebration never follows to another page
     if (game.running && tab !== 'game') gameStop(); // leaving a running test stops it
