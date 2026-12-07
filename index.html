@@ -508,6 +508,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     </div>
     <p class="muted" style="font-size:14px">How cleanly you move from one note to the next. In a jump you hold the first note, then go straight to the second: it scores how fast you land within 25 cents, how far you shoot past, and how fast the note settles. In a slide you glide evenly from one note to the other. Before each one you hear how it should sound.</p>
     <p class="muted" id="ntZone" style="font-size:13px;margin:0"></p>
+    <div class="modes" id="ntModes"><div class="row"><button class="chip" data-ear="1" aria-pressed="true">Test · by ear</button><button class="chip" data-ear="0" aria-pressed="false">Practice · with pitch line</button></div><p class="muted"></p></div>
     <div class="stage">
       <div>
         <div class="phase" id="ntPhase">Ready</div>
@@ -607,6 +608,28 @@ function scoreNote(samples, target) {
   return { target: target, score: Math.round(score), absErr: absErr, bias: bias, wobble: wobble, octave: oct, voicedFrac: frac, accuracy: Math.round(acc), stability: Math.round(stab) };
 }
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+// Scale match: the piano plays a note every SCALE_BEAT ms, and the singer gets exactly the same time
+// for each note, one straight after the other. samples: the pitch line from before t0 until after the
+// last note; t0: when the first note's time began. A singer who follows the lights comes in a little
+// after each one, and a microphone (Bluetooth above all) adds its own delay, so the phrase is first
+// lined up with the beat: one shift for all the notes together, between SCALE_LAG[0] and
+// SCALE_LAG[1] ms, taken where the notes fit best (the latest shift wins a tie: it is the one that
+// sits on the singer's own note starts). Each note is then scored over its own beat with scoreNote.
+// Returns { res: [one per note], lag (ms) }.
+var SCALE_BEAT = 950, SCALE_LAG = [-200, 500];
+function scoreScale(samples, notes, t0, beat) {
+  beat = beat || SCALE_BEAT;
+  var best = null;
+  for (var lag = SCALE_LAG[0]; lag <= SCALE_LAG[1]; lag += 25) {
+    var sum = 0, res = notes.map(function (n, i) {
+      var a = t0 + lag + i * beat, b = a + beat, r = scoreNote(samples.filter(function (s) { return s.t >= a && s.t < b; }), n);
+      sum += r.score; return r;
+    });
+    if (!best || sum >= best.sum) best = { sum: sum, lag: sum ? lag : 0, res: res };
+  }
+  return { res: best.res, lag: best.lag };
+}
 
 
 // Voice type as a likelihood, never a verdict. Typical comfortable classical ranges (MIDI).
@@ -1716,7 +1739,7 @@ function toneWords(p) {
   return [colour, body, texture];
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FULL: LONG_FULL, LONG_DRIFT: LONG_DRIFT, isHighVoice: isHighVoice, comfortZoneOf: comfortZoneOf, voiceTypeFromComfort: voiceTypeFromComfort, comfortNotes: comfortNotes, scoreJump: scoreJump, scoreSlide: scoreSlide, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BEAT: SCALE_BEAT, SCALE_LAG: SCALE_LAG, scoreScale: scoreScale, LONG_FULL: LONG_FULL, LONG_DRIFT: LONG_DRIFT, isHighVoice: isHighVoice, comfortZoneOf: comfortZoneOf, voiceTypeFromComfort: voiceTypeFromComfort, comfortNotes: comfortNotes, scoreJump: scoreJump, scoreSlide: scoreSlide, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -2130,14 +2153,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
     store.set('pitchlab.pbv', PB_VERSION);
   })();
   function pbGet(k) { var v = pbAll()[k]; return typeof v === 'number' ? v : null; }
-  // Test or practice. A test is sung by ear: the pitch line stays hidden while a scored note is sung
-  // and shows once the note is over. In practice the line is always there, and nothing is saved.
+  // Test or practice, in Pitch match, Scale match and Note transition. A test is sung by ear: the
+  // pitch line stays hidden while a scored note (or move) is sung and shows once it is over. In practice the line is always there, and nothing is saved.
   var earMode = true;
   function drawModes() {
-    ['gModes', 'exModes'].forEach(function (id) {
-      var busy = id === 'gModes' ? game.running : ex.running;
+    ['gModes', 'exModes', 'ntModes'].forEach(function (id) {
+      var busy = id === 'gModes' ? game.running : id === 'exModes' ? ex.running : !!nt && nt.running;
       [].forEach.call($(id).querySelectorAll('.chip'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.ear === '1') === earMode)); b.disabled = busy; });
-      $(id).querySelector('p').textContent = earMode ? 'Your pitch line is hidden while you sing and shows after each note. This is the run that counts.'
+      $(id).querySelector('p').textContent = earMode ? 'Your pitch line is hidden while you sing and shows after each ' + (id === 'ntModes' ? 'move' : 'note') + '. This is the run that counts.'
         : 'You see your pitch line while you sing. Good for training; the score is not saved.';
     });
   }
@@ -2952,7 +2975,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
   // the tested range when there is one, otherwise a middle default (C3-C4).
   var EX = {
     long: { name: 'Long tone', desc: 'Breath control. Listen to the note, then hold one comfortable note as long as you can on a single breath. Your score out of 100 is how long you held it and how steady it stayed.' },
-    scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes from a scale, and the scale changes every time: major, minor, pentatonic, blues and more, in different shapes and keys, always on notes that fit your voice. Then sing them back one at a time as each note lights up. Each note gets a score out of 100 and your result is the average, like Pitch match.' },
+    scale: { name: 'Scale match', desc: 'Pitch accuracy. The piano plays 5 notes from a scale, and the scale changes every time: major, minor, pentatonic, blues and more, in different shapes and keys, always on notes that fit your voice. Then sing them back at the same speed, one note after the other as each one lights up. Each note gets a score out of 100 and your result is the average, like Pitch match.' },
     siren: { name: 'Siren', desc: 'An exercise for smooth gliding and for stretching your range. Slide slowly from a low note up as high as you can and back down, like a siren, on "oo" or "ng". Your score out of 100 is how smooth the glide was: no wobbles, no gaps, no sudden jumps. Cover at least an octave for full marks.' }
   };
   var ex = { kind: 'long', running: false, practice: false, segs: null, token: 0, phase: 'idle', ps: 0, plen: 1, target: null, ln: null, sir: null, scale: null, scaleSung: false };
@@ -3088,6 +3111,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
   function exScaleNew() {
     ex.scale = pickScale(scaleZone(), ex.scale || store.get('pitchlab.scale.last'));
     ex.scaleSung = false; store.set('pitchlab.scale.last', { scale: ex.scale.scale, shape: ex.scale.shape, root: ex.scale.root });
+    preloadPiano(ex.scale.notes);   // fetched ahead, so the five notes play in even time
     exScaleDraw([], -1);
   }
   function exScaleDraw(res, now) {
@@ -3107,24 +3131,37 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
   async function exScale(tok) {
     if (ex.scaleSung || !ex.scale) exScaleNew();
     var notes = ex.scale.notes, res = [], i;
-    exPhase('listen', notes.length * 950); $('exMsg').textContent = 'Listen to the 5 notes of ' + ex.scale.label + '.';
+    // the recordings must be there before the first note, or a slow download would stretch the beat
+    await Promise.race([Promise.all(notes.map(function (n) { return loadPiano(pianoSample(n).name).catch(function () { }); })), sleep(3000)]);
+    if (tok !== ex.token) return;
+    exPhase('listen', notes.length * SCALE_BEAT); $('exMsg').textContent = 'Listen to the 5 notes of ' + ex.scale.label + '.';
     for (i = 0; i < notes.length; i++) {
       if (tok !== ex.token) return;
       exScaleCards(notes, res, i); ex.target = notes[i]; $('exBig').textContent = noteName(notes[i]);
-      await playPiano(notes[i], 0.6);
+      await playPiano(notes[i], SCALE_BEAT / 1000 - 0.35);   // with the pause after it: one note every SCALE_BEAT
     }
-    await sleep(400);
+    if (tok !== ex.token) return;
+    // One beat of rest, then the singer's turn at the piano's speed: the same time for every note,
+    // one straight after the other. The scores come once the last note is over (see scoreScale).
+    exScaleCards(notes, res, 0); ex.target = notes[0]; $('exBig').textContent = noteName(notes[0]);
+    exPhase('ready', SCALE_BEAT, 'Get ready'); $('exMsg').textContent = 'Your turn: the same 5 notes, at the same speed.';
+    await sleep(SCALE_BEAT);
+    var T0 = performance.now();
     for (i = 0; i < notes.length; i++) {
       if (tok !== ex.token) return;
       exScaleCards(notes, res, i); ex.target = notes[i]; $('exBig').textContent = noteName(notes[i]);
-      exPhase('sing', 1800); $('exMsg').textContent = 'Sing note ' + (i + 1) + ' of 5 ' + (ex.practice ? 'and hold it.' : 'by ear and hold it.');
-      var seg = { t0: performance.now(), t1: null, target: notes[i] }; ex.segs.push(seg);
-      var samples = await capture(1800); seg.t1 = seg.t0 + 1800;
-      if (tok !== ex.token) return;
-      var r = scoreNote(samples, notes[i]);
-      res.push(r); exScaleCards(notes, res, -1);
-      await sleep(250);
+      exPhase('sing', SCALE_BEAT); $('exMsg').textContent = 'Sing note ' + (i + 1) + ' of 5' + (ex.practice ? '.' : ' by ear.');
+      var seg = { t0: ex.ps, t1: null, target: notes[i] }; ex.segs.push(seg);
+      await sleep(Math.max(0, T0 + (i + 1) * SCALE_BEAT - performance.now())); seg.t1 = performance.now();
     }
+    if (tok !== ex.token) return;
+    // read the line a moment later: a late singer's last note runs past the beat, and late corrections count
+    exScaleCards(notes, res, -1); exPhase('score', SCALE_LAG[1] + 150, 'Scoring');
+    await sleep(SCALE_LAG[1] + 150);
+    if (tok !== ex.token) return;
+    var sc = scoreScale(eng.trail.slice(), notes, T0, SCALE_BEAT);
+    res = sc.res; exScaleCards(notes, res, -1);
+    ex.segs.forEach(function (sg) { sg.t0 += sc.lag; sg.t1 += sc.lag; });   // the picture shows each note where it was scored
     var total = Math.round(mean(res.map(function (r) { return r.score; }))), pbr = ex.practice ? null : pbSet('scale', total);
     ex.scaleSung = true; // the next start draws a different scale
     exStop(); exPhase('done'); ex.target = null; $('exBig').textContent = total;
@@ -3175,8 +3212,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
 
   [].forEach.call(document.querySelectorAll('.modes .chip'), function (b) {
     b.onclick = function () {
-      if (game.running || ex.running) return;
+      if (game.running || ex.running || nt.running) return;
       earMode = b.dataset.ear === '1'; drawModes();
+      if (tab === 'trans' && !eng.on) renderTrans(performance.now());
       $('gMsg').textContent = earMode ? 'Press start. You hear a note, then sing it back by ear and hold it for 3 seconds.' : 'Press start. You hear a note, then sing it and hold it for 3 seconds, watching your pitch line.';
     };
   });
@@ -3343,15 +3381,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
   // ---------- note transition ----------
   // Four items in one run: two jumps, then two slides. Each item: a demonstration tone plays the move
   // (it holds the first note, then jumps or glides to the second at the speed the singer should use),
-  // then the singer does the same. The canvas shows a guide (where the voice should be at each moment)
-  // with the sung line on top; after each item the line stays up, coloured by what happened (see
-  // scoreJump / scoreSlide in the core).
+  // then the singer does the same. The canvas shows a guide (where the voice should be at each moment).
+  // In a test the sung line is hidden while the move is sung (by ear, like Pitch match and Scale match)
+  // and only in practice is it drawn live on the guide; after each item the line stays up, coloured by
+  // what happened (see scoreJump / scoreSlide in the core). A practice run saves no best.
   // The notes come from the tested range or the voice type, like Scale match.
   // hold: how long the first note is held; ramp: how long a slide takes; total: the whole item;
   // demo: how long the demonstration holds the second note (it is cut shorter than the singer's turn)
   var NT = { jump: { hold: 1600, total: 3800, demo: 1300 }, slide: { hold: 1200, ramp: 2000, total: 4400, demo: 800 } };
   var NT_KIND = { jump: 'Jump', slide: 'Slide' }, NT_STEP = 70;   // the demonstration takes 70 ms over a jump
-  var nt = { running: false, done: false, sung: false, token: 0, items: [], res: [], rec: [], idx: -1, phase: 'idle', ps: 0, plen: 1, trial: null, demo: null };
+  var nt = { running: false, practice: false, done: false, sung: false, token: 0, items: [], res: [], rec: [], idx: -1, phase: 'idle', ps: 0, plen: 1, trial: null, demo: null };
   function ntNew() {
     nt.items = pickTransitions(scaleZone(), store.get('pitchlab.trans.last'));
     store.set('pitchlab.trans.last', nt.items.map(function (it) { return { a: it.a, iv: Math.abs(it.b - it.a) }; }));
@@ -3389,7 +3428,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
     if (!eng.on) renderTrans(performance.now());
   }
   function ntStop(msg) {
-    nt.token++; nt.running = false; nt.idx = -1; nt.trial = null; nt.demo = null; ntPhase('idle'); $('ntStart').textContent = 'Start'; ntCards(); ntTarget(nt.items[0]);
+    nt.token++; nt.running = false; nt.idx = -1; nt.trial = null; nt.demo = null; ntPhase('idle'); $('ntStart').textContent = 'Start'; ntCards(); ntTarget(nt.items[0]); drawModes();
     if (msg) $('ntMsg').textContent = msg;
   }
   // one sentence on what happened in an item
@@ -3421,7 +3460,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
     if (!(await ensureMic())) return;
     var tok = ++nt.token;
     if (nt.sung || !nt.items.length) ntNew();
-    nt.running = true; nt.done = false; nt.res = []; nt.rec = []; nt.idx = -1; nt.trial = null; nt.demo = null;
+    nt.running = true; nt.practice = !earMode; nt.done = false; nt.res = []; nt.rec = []; nt.idx = -1; nt.trial = null; nt.demo = null; drawModes();
     $('ntFinal').hidden = true; $('ntStart').textContent = 'Stop';
     $('ntPhase').scrollIntoView({ block: 'start', behavior: 'smooth' });   // keep the guide on screen on a phone
     for (var i = 0; i < nt.items.length; i++) {
@@ -3438,7 +3477,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
       var t0 = performance.now() + 150;   // the mic stays shut a moment longer than the sound
       nt.trial = { t0: t0, it: it, T: T };
       ntTarget(it, 0); ntPhase('sing', T.total + 150, 'Your turn: sing ' + noteName(it.a));
-      $('ntMsg').textContent = 'Hold ' + noteName(it.a) + (slide ? ', then glide when the guide starts to move.' : ', then jump when the line reaches the step.');
+      $('ntMsg').textContent = 'Hold ' + noteName(it.a) + (slide ? ', then glide when the guide starts to move.' : ', then jump when the marker reaches the step.');
       await sleep(150 + T.hold); if (tok !== nt.token) return;
       ntTarget(it, 1); $('ntPhase').textContent = slide ? 'Slide to ' + noteName(it.b) : 'Jump to ' + noteName(it.b);
       $('ntMsg').textContent = slide ? 'Glide evenly, pass through every pitch, and hold ' + noteName(it.b) + ' at the end.' : 'Straight to ' + noteName(it.b) + ', and hold it still.';
@@ -3449,14 +3488,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
       ntPhase('rest', 2200, 'Scored ' + r.score); $('ntMsg').textContent = ntLine(it, r);
       await sleep(2200); if (tok !== nt.token) return;
     }
-    nt.running = false; nt.sung = true; nt.idx = -1; nt.trial = null; ntPhase('idle'); $('ntStart').textContent = 'Try again'; ntTarget(null);
+    nt.running = false; nt.sung = true; nt.idx = -1; nt.trial = null; ntPhase('idle'); $('ntStart').textContent = 'Try again'; ntTarget(null); drawModes();
     ntFinish();
   }
   $('ntStart').onclick = function () { if (nt.running) { stopSound(); ntStop('Stopped.'); } else ntRun(); };
 
   // The guide and the sung line of one item.
   // o: { it, T, samples: [{t (ms from the start of the item), m}], res (once scored), now (ms, live), full (show the whole item),
-  //      demo (ms into the demonstration: the guide lights up as far as the sound has got) }
+  //      demo (ms into the demonstration: the guide lights up as far as the sound has got),
+  //      hide (a test sung by ear: the sung line is left out until the move is scored) }
   function drawTransit(cv, o) {
     var F = fit(cv), g = F.g, w = F.w, h = F.h, padL = 44, padR = 8, it = o.it, T = o.T, res = o.res, samples = o.samples || [];
     g.clearRect(0, 0, w, h);
@@ -3504,7 +3544,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
     };
     g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
     var prev = null, cl = function (m) { return Math.min(hi, Math.max(lo, m)); };
-    samples.forEach(function (p) {
+    if (!o.hide) samples.forEach(function (p) {
       if (p.m == null || p.t < t0 || p.t > t1) return;   // short gaps (a big jump blurs a few readings) are bridged
       if (prev && p.t - prev.t < 130) { g.strokeStyle = col({ t: (prev.t + p.t) / 2, m: p.m }); g.beginPath(); g.moveTo(x(prev.t), y(cl(prev.m))); g.lineTo(x(p.t), y(cl(p.m))); g.stroke(); }
       prev = p;
@@ -3519,15 +3559,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
       g.strokeStyle = C.fg; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(dt), 4); g.lineTo(x(dt), h - 4); g.stroke();
     }
     if (o.now != null && o.now >= 0 && o.now <= T.total) { g.strokeStyle = C.fg; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(o.now), 4); g.lineTo(x(o.now), h - 4); g.stroke(); }
-    if (o.note) { g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillText(o.note, w - 10, h - 8); g.textAlign = 'left'; }
+    if (o.hide) {   // in the corner the move ends away from
+      g.font = '600 13px ' + css.getPropertyValue('--body'); g.fillStyle = C.fg; g.textAlign = 'right';
+      if (B > A) { g.textBaseline = 'alphabetic'; g.fillText('Singing by ear', w - 10, h - 9); } else { g.textBaseline = 'top'; g.fillText('Singing by ear', w - 10, 9); }
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+    }
+    if (o.note) {   // in the corner the move ends away from
+      g.font = '11px ' + css.getPropertyValue('--mono'); g.fillStyle = C.muted; g.textAlign = 'right';
+      if (B > A) { g.textBaseline = 'alphabetic'; g.fillText(o.note, w - 10, h - 8); } else { g.textBaseline = 'top'; g.fillText(o.note, w - 10, 8); }
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+    }
   }
   function renderTrans(now) {
     var tr = nt.trial, it = tr ? tr.it : nt.items[nt.idx >= 0 ? nt.idx : 0];
     if (it && !$('v-trans').hidden) {
       if (nt.demo) drawTransit($('cTrans'), { it: it, T: nt.demo.T, demo: Math.min(now - nt.demo.t0, nt.demo.len), note: 'Listen first' });
-      else if (tr) drawTransit($('cTrans'), { it: it, T: tr.T, res: tr.res, full: true, now: tr.res ? null : now - tr.t0,
-        samples: tr.samples || eng.trail.filter(function (s) { return s.t >= tr.t0; }).map(function (s) { return { t: s.t - tr.t0, m: s.m }; }) });
-      else drawTransit($('cTrans'), { it: it, T: NT[it.kind], note: nt.running ? '' : 'Your pitch line is drawn over this guide' });
+      else if (tr) { var ear = !nt.practice && !tr.res;   // a test is sung by ear: the line shows once the move is scored
+        drawTransit($('cTrans'), { it: it, T: tr.T, res: tr.res, full: true, now: tr.res ? null : now - tr.t0, hide: ear,
+          samples: tr.samples || eng.trail.filter(function (s) { return s.t >= tr.t0; }).map(function (s) { return { t: s.t - tr.t0, m: s.m }; }) }); }
+      else drawTransit($('cTrans'), { it: it, T: NT[it.kind], note: nt.running ? '' : earMode ? 'Your pitch line shows after each move' : 'Your pitch line is drawn over this guide' });
     }
     var p = nt.phase === 'idle' ? 0 : Math.min(1, (now - nt.ps) / nt.plen);
     $('ntTimer').style.width = (p * 100) + '%';
@@ -3545,7 +3595,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
     if (main.every(function (i) { return nt.res[i].none; })) { $('ntMsg').textContent = 'No singing was heard. Check that the mic level bar moves when you sing, then try again.'; return; }
     nt.done = true;
     var avg = function (list) { return Math.round(mean(list.map(function (i) { return nt.res[i].score; }))); };
-    var jAvg = avg(ji), sAvg = avg(si), total = avg(main), pbr = pbSet('trans', total);
+    var jAvg = avg(ji), sAvg = avg(si), total = avg(main), pbr = nt.practice ? null : pbSet('trans', total);
     $('ntMsg').textContent = 'Score: ' + total + ' out of 100, the average of the ' + main.length + ' moves.';
     // what to work on, from the jumps that were measured
     var jm = ji.map(function (i) { return nt.res[i]; }).filter(function (r) { return r.landMs != null; }), tips = [];
@@ -3575,7 +3625,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
         + (r.none ? '' : '<canvas class="ntplot" data-i="' + i + '" role="img" aria-label="Pitch line of ' + label.toLowerCase() + ': ' + r.verdict + '"></canvas>') + metrics(it, r) + '<p>' + ntLine(it, r) + '</p></div>';
     }).join('');
     var key = function (c, t) { return '<span><i style="background:' + c + '"></i>' + t + '</span>'; };
-    $('ntFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + bestLine(pbr) + '</div>' + rankHTML(rankFor(total)) + '</div>'
+    $('ntFinal').innerHTML = '<div class="final"><div><div class="big">' + total + '<span style="font-size:24px">/100</span></div><div class="muted" style="font-size:13px">' + (pbr ? bestLine(pbr) : practiceLine()) + '</div>' + rankHTML(rankFor(total)) + '</div>'
       + '<div><h3>' + (total >= 90 ? 'Clean, confident moves' : total >= 75 ? 'Smooth mover' : total >= 55 ? 'Getting there' : 'Warm-up round') + '</h3><div class="parts">'
       + part('Jumps', jAvg, 100, 'The average of your ' + ji.length + ' jumps: landing speed (40%), overshoot (30%) and settling (30%).')
       + part('Slides', sAvg, 100, 'The average of your ' + si.length + ' slides: an even, unbroken glide that ends on the note.')
