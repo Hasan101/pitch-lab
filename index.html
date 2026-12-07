@@ -245,29 +245,13 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt .pb small{font:600 10px var(--body);text-transform:uppercase;letter-spacing:.12em;color:rgba(11,19,34,.6)}
 .tt .pb b{font:700 24px var(--display);color:#0b1322;margin-top:3px;white-space:nowrap}
 .tt .pb b i{font-style:normal;font-size:12px;font-weight:600;margin-left:2px}
-/* test cards: the site's own blue until there is a rank, then tinted in the rank's colour (set by drawHomeBests) */
-.tt{--c-bg:var(--panel);--c-line:var(--line);--c-acc:var(--muted);--c-sub:var(--muted);background:var(--c-bg);border:1.5px solid var(--c-line);color:var(--fg)}
-.tt .ico{background:rgba(255,255,255,.08);color:var(--c-acc)}
-.tt p,.tt .prog small{color:var(--c-sub)}
-.tt .pb small{color:var(--c-acc)}
-.tt .pb b{color:var(--fg)}
-.tt .prog .bar{background:rgba(255,255,255,.1)} .tt .prog .bar i{background:var(--c-acc)}
-.tt .pbr>svg{filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.tt:nth-child(1){background:var(--s1)} .tt:nth-child(2){background:var(--s2)} .tt:nth-child(3){background:var(--s3)} .tt:nth-child(4){background:var(--s4)} .tt:nth-child(5){background:var(--s5)} .tt:nth-child(6){background:var(--s6)}
 /* a card outlined in the colours of the overall rank (the profile card and the Voice Type card); a plain line until there is a rank */
 .rankline{--r-hi:#4a5a7a;--r-base:#33415c;--r-dark:#27334a;border:2px solid transparent;
   background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(115deg,var(--r-base),color-mix(in srgb,var(--r-hi) 55%,var(--r-base)) 22%,var(--r-base) 45%,var(--r-dark) 72%,var(--r-base)) border-box}
 .rankline.glow{box-shadow:0 0 16px -6px color-mix(in srgb,var(--r-base) 45%,transparent)}
 .rankline.master{box-shadow:0 0 18px -5px color-mix(in srgb,var(--r-base) 55%,transparent),inset 0 0 14px -9px color-mix(in srgb,var(--r-base) 70%,transparent)}
 .profile.rankline{padding:17px}
-/* same look as the test cards: flat rank tint, rank-coloured edge and accents (colours set by rankLine) */
-.rankline{--c-bg:var(--panel);--c-line:var(--line);--c-acc:var(--fg);--c-sub:var(--muted);background:var(--c-bg);border:1.5px solid var(--c-line);box-shadow:none}
-.rankline.glow,.rankline.master{box-shadow:none}
-.rankline.ranked .top small,.rankline.ranked .top p,.rankline.ranked .facts span,.vtile.ranked p,.vtile.ranked .pb small{color:var(--c-sub)}
-.rankline.ranked .top b{color:var(--fg)}
-.vtile.ranked .pb b{color:var(--fg)}
-.rankline.ranked .facts>*,.vtile.ranked .ico{background:rgba(255,255,255,.08)}
-.vtile.ranked .ico{color:var(--c-acc)}
-.profile.ranked .facts .vt svg{stroke:var(--c-acc)}
 .vtile{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;color:var(--fg)}
 .vtile .ico{width:46px;height:46px;border-radius:12px;padding:10px;background:var(--panel2);color:var(--fg)}
 .vtile.ranked .ico{background:color-mix(in srgb,var(--r-base) 18%,var(--panel2));color:color-mix(in srgb,var(--r-base) 55%,var(--r-hi))}
@@ -327,12 +311,12 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     <button class="tile vtile rankline" data-go="voice-type" id="vtTile"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="11" r="4.5" stroke="#4cc3ff"/><path d="M2.5 27c0-5.5 3.8-9 8.5-9s8.500 3.500 8.500 9" stroke="#4cc3ff"/><path d="M26 15V5l4 2" stroke="#ffd23f"/><circle cx="23.8" cy="15.5" r="2.2" fill="#ffd23f" stroke="#ffd23f"/></svg></span><div><h3>Voice Type</h3><p id="vtTileP"></p></div><span id="vtTileR"></span></button>
     <h2 class="eyebrow">Tests</h2>
     <div class="tlist">
-      <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16V5M10.5 10.5 16 5l5.5 5.5" stroke="#4cc3ff"/><path d="M16 16v11M10.5 21.5 16 27l5.5-5.5" stroke="#ff5d73"/><path d="M5 16h5M22 16h5" stroke="#eef3ff" opacity=".6"/></svg></span><div><h3>Range finder</h3><p>The lowest and highest note you can reach.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
-      <button class="tile tt" data-go="tone-quality"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 21c2.2-7 4.4-7 6.6 0s4.4 7 6.6 0 4.4-7 6.6 0" stroke="#3ddc97"/><path d="M24 3c.6 3 1.9 4.4 5 5-3.1.6-4.4 2-5 5-.6-3-1.9-4.4-5-5 3.1-.6 4.4-2 5-5z" fill="#ffd23f" stroke="none"/></svg></span><div><h3>Tone quality</h3><p>How clear and ringing you sound.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
-      <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" stroke="#4cc3ff"/><circle cx="16" cy="16" r="5.5" stroke="#ffd23f"/><circle cx="16" cy="16" r="2.2" fill="#ff5d73" stroke="none"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
-      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke-width="3.2"><path d="M5.5 27v-5" stroke="#ff5d73"/><path d="M10.75 27v-9" stroke="#ff9a3d"/><path d="M16 27v-13" stroke="#ffd23f"/><path d="M21.25 27v-17" stroke="#3ddc97"/><path d="M26.5 27v-21" stroke="#4cc3ff"/></g></svg></span><div><h3>Scale match</h3><p>Sing five notes from a new scale each time.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
-      <button class="tile tt" data-go="note-transition"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="24" r="3.5" fill="#ff9a3d" stroke="#ff9a3d"/><circle cx="25" cy="13" r="3.5" fill="#b79bff" stroke="#b79bff"/><path d="M7 17C8 9 15 5 22 6.5" stroke="#eef3ff"/><path d="M18.5 3.5 22.5 6.5l-3 4" stroke="#eef3ff"/></svg></span><div><h3>Note transition</h3><p>Jump and slide cleanly between notes.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
-      <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="10" stroke="#b79bff"/><path d="M13 4h6M16 4v4" stroke="#b79bff"/><path d="M10.5 18h11" stroke="#ffd23f"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="range-finder"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16V5M10.5 10.5 16 5l5.5 5.5"/><path d="M16 16v11M10.5 21.5 16 27l5.5-5.5"/><path d="M5 16h5M22 16h5" opacity=".6"/></svg></span><div><h3>Range finder</h3><p>The lowest and highest note you can reach.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="tone-quality"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 21c2.2-7 4.4-7 6.6 0s4.4 7 6.6 0 4.4-7 6.6 0"/><path d="M24 3c.6 3 1.9 4.4 5 5-3.1.6-4.4 2-5 5-.6-3-1.9-4.4-5-5 3.1-.6 4.4-2 5-5z" fill="currentColor" stroke="none"/></svg></span><div><h3>Tone quality</h3><p>How clear and ringing you sound.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="pitch-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="5.5"/><circle cx="16" cy="16" r="2.2" fill="currentColor" stroke="none"/></svg></span><div><h3>Pitch match</h3><p>Hear a note, sing it back.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="scale-match"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke-width="3.2"><path d="M5.5 27v-5"/><path d="M10.75 27v-9"/><path d="M16 27v-13"/><path d="M21.25 27v-17"/><path d="M26.5 27v-21"/></g></svg></span><div><h3>Scale match</h3><p>Sing five notes from a new scale each time.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="note-transition"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="24" r="3.5" fill="currentColor"/><circle cx="25" cy="13" r="3.5" fill="currentColor"/><path d="M7 17C8 9 15 5 22 6.5"/><path d="M18.5 3.5 22.5 6.5l-3 4"/></svg></span><div><h3>Note transition</h3><p>Jump and slide cleanly between notes.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
+      <button class="tile tt" data-go="long-tone"><span class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="10"/><path d="M13 4h6M16 4v4"/><path d="M10.5 18h11"/></svg></span><div><h3>Long tone</h3><p>Hold one note as steady as you can.</p></div><span class="pbw"><span class="pbr"></span><span class="pb"><small>Best</small><b>–</b></span></span><span class="prog"><span class="bar"><i></i></span><small></small></span></button>
     </div>
     <h2 class="eyebrow">Exercises</h2>
     <div class="xlist">
@@ -2334,8 +2318,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
   function rankLine(el) {
     var r = overallRank(), i = RANKS.indexOf(r);
     ['hi', 'base', 'dark'].forEach(function (k) { if (r) el.style.setProperty('--r-' + k, r.line || r[k]); else el.style.removeProperty('--r-' + k); });
-    var tint = r ? CARD_TINT[i] : null;
-    ['--c-bg', '--c-line', '--c-acc', '--c-sub'].forEach(function (n, j) { if (tint) el.style.setProperty(n, tint[j]); else el.style.removeProperty(n); });
     el.classList.toggle('ranked', !!r); el.classList.toggle('glow', i >= 3 && i < RANKS.length - 1); el.classList.toggle('master', i === RANKS.length - 1);
   }
   function drawProfile() {
@@ -2363,14 +2345,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
       b.onclick = function () { voiceOpen = false; setVoicePick(b.dataset.v || null); };
     });
   }
-  // card colours per rank (Rookie to Master): background, edge, accent (score, bar, icon), quiet text
-  var CARD_TINT = [['#222a38', '#7c8798', '#c9d1dd', '#aab3c2'], ['#3d2210', '#c47b42', '#f0a871', '#d9b193'], ['#303947', '#c3ccd9', '#e6ecf4', '#b9c3d1'],
-    ['#3f2a02', '#f2b72a', '#ffcf55', '#dcc38a'], ['#0b3536', '#5fcfc6', '#8ae6de', '#a3cfcb'], ['#0d2256', '#58a6ff', '#8cc2ff', '#a9c0e6'], ['#12070a', '#e0263d', '#ff6b7a', '#d9a3a9']];
   function drawHomeBests() {
     document.querySelectorAll('.tt[data-go]').forEach(function (b) {
       var k = PB_KEYS[b.dataset.go], v = pbGet(k), el = b.querySelector('.pb b');
-      var tint = v == null ? null : CARD_TINT[RANKS.indexOf(k === 'range' ? rankForRange(v) : rankFor(v))];
-      ['--c-bg', '--c-line', '--c-acc', '--c-sub'].forEach(function (n, i) { if (tint) b.style.setProperty(n, tint[i]); else b.style.removeProperty(n); });
       b.querySelector('.pbr').innerHTML = v == null ? '' : rankBanner(k === 'range' ? rankForRange(v) : rankFor(v));
       var pg = nextRank(k, v), bar = b.querySelector('.prog .bar'), lab = b.querySelector('.prog small');
       bar.hidden = v == null; bar.firstChild.style.width = Math.round(pg.frac * 100) + '%'; lab.textContent = pg.text;
