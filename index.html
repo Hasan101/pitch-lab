@@ -258,6 +258,14 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .rankline.glow{box-shadow:0 0 16px -6px color-mix(in srgb,var(--r-base) 45%,transparent)}
 .rankline.master{box-shadow:0 0 18px -5px color-mix(in srgb,var(--r-base) 55%,transparent),inset 0 0 14px -9px color-mix(in srgb,var(--r-base) 70%,transparent)}
 .profile.rankline{padding:17px}
+/* same look as the test cards: flat rank tint, rank-coloured edge and accents (colours set by rankLine) */
+.rankline{--c-bg:var(--panel);--c-line:var(--line);--c-acc:var(--fg);--c-sub:var(--muted);background:var(--c-bg);border:1.5px solid var(--c-line);box-shadow:none}
+.rankline.glow,.rankline.master{box-shadow:none}
+.rankline.ranked .top small,.rankline.ranked .top p,.rankline.ranked .facts span,.vtile.ranked p,.vtile.ranked .pb small{color:var(--c-sub)}
+.rankline.ranked .top b,.vtile.ranked .pb b{color:var(--c-acc)}
+.rankline.ranked .facts>*,.vtile.ranked .ico{background:rgba(255,255,255,.08)}
+.vtile.ranked .ico{color:var(--c-acc)}
+.profile.ranked .facts .vt svg{stroke:var(--c-acc)}
 .vtile{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;color:var(--fg)}
 .vtile .ico{width:46px;height:46px;border-radius:12px;padding:10px;background:var(--panel2);color:var(--fg)}
 .vtile.ranked .ico{background:color-mix(in srgb,var(--r-base) 18%,var(--panel2));color:color-mix(in srgb,var(--r-base) 55%,var(--r-hi))}
@@ -2324,6 +2332,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { LONG_FUL
   function rankLine(el) {
     var r = overallRank(), i = RANKS.indexOf(r);
     ['hi', 'base', 'dark'].forEach(function (k) { if (r) el.style.setProperty('--r-' + k, r.line || r[k]); else el.style.removeProperty('--r-' + k); });
+    var tint = r ? CARD_TINT[i] : null;
+    ['--c-bg', '--c-line', '--c-acc', '--c-sub'].forEach(function (n, j) { if (tint) el.style.setProperty(n, tint[j]); else el.style.removeProperty(n); });
     el.classList.toggle('ranked', !!r); el.classList.toggle('glow', i >= 3 && i < RANKS.length - 1); el.classList.toggle('master', i === RANKS.length - 1);
   }
   function drawProfile() {
