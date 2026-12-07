@@ -21,6 +21,8 @@ body{font-family:var(--body);font-size:15px;line-height:1.5;padding-left:max(16p
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,6vw,40px);line-height:1;margin:0;letter-spacing:-.02em}
 h1 span{color:inherit}
+h1 b{color:#000;font-weight:inherit}
+.rankline{--panel:#000;--panel2:#151a24}
 .sub{color:var(--muted);margin:6px 0 0;font-size:14px}
 h2{font-family:var(--display);font-weight:600;font-size:22px;margin:0;text-wrap:balance}
 h3{font-family:var(--display);font-weight:600;font-size:17px;margin:0}
@@ -348,7 +350,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 <div class="wrap">
   <header>
     <div>
-      <h1>Voice<span> Pro</span></h1>
+      <h1><b>V</b>oice <b>P</b>ro</h1>
       <p class="sub">Test your voice, then train it.</p>
     </div>
     <button class="micround" id="micBtn" aria-label="Turn on microphone" title="Turn on microphone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button>
