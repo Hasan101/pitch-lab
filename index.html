@@ -2562,13 +2562,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
   // Each rank's landing: one hit and one chord in D, low and warm. A higher rank does not get a
   // jingle, it gets weight: a deeper hit, a wider chord, a longer tail and, from Platinum, air on top.
   // Rookie to Silver have no third (open and plain), Gold to Diamond are major, Master is minor.
-  // CEL_SOUND 'minimal' leaves the chord out: the hit and one clean low note.
-  var CEL_SOUND = 'cinematic';
   var CEL_CHORD = [[0, 7], [0, 7, 12], [0, 7, 12, 14], [-12, 0, 7, 12, 16], [-12, 0, 7, 12, 16, 19], [-12, 0, 7, 12, 14, 16, 19, 24], [-24, -12, 0, 7, 12, 15, 19]];
   function sLand(o, at, k, vol, big) {
     var w = k / 6, len = 1.4 + 0.35 * k + (big ? 0.8 : 0), ch = CEL_CHORD[k];
     sHit(o, at, vol * (0.9 + 0.5 * w) * (big ? 1.25 : 1), big ? Math.min(1, w + 0.3) : w);
-    if (CEL_SOUND === 'minimal') { sPing(o, at, 50, len, vol * 0.5); sPing(o, at + 0.02, 57, len, vol * 0.25); if (k >= 3) sPing(o, at + 0.04, 62, len, vol * 0.2); return len; }
     ch.forEach(function (d) { sPad(o, at, 50 + d, len, vol * (d < 0 ? 0.5 : 0.34) / Math.sqrt(ch.length / 3)); });
     if (k >= 4 || big) sShimmer(o, at, 0.9 + 0.25 * k, vol * 0.1);
     return len;
