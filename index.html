@@ -541,7 +541,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <h2>Tone quality</h2>
       <span class="muted" style="font-size:13px">3 notes · sing "ah" for 4 seconds each</span>
     </div>
-    <p class="muted" style="font-size:14px">This test listens to how your voice sounds, not which note you hit. Your score out of 100 is clarity (20), resonance, the ring that makes a voice carry (35), consistency from low to high (25) and steadiness (20). Full marks ask for the tone of a trained singer. You also get your tone colour, from dark to bright, which is never scored.</p>
+    <p class="muted" style="font-size:14px">This test listens to how your voice sounds, not which note you hit. Your score out of 100 is the average of the three notes. Each note is scored on clarity, resonance (the ring that makes a voice carry) and steadiness. Consistency from low to high is shown too, but does not change your score. Full marks ask for the tone of a trained singer. You also get your tone colour, from dark to bright, which is never scored.</p>
     <p class="muted" id="tqZone" style="font-size:13px;margin:0"></p>
     <div class="stage">
       <div>
@@ -1734,7 +1734,7 @@ function toneNote(frames) {
 // lessons about -19 and -23 dB, so the ring has its own full-marks point for low and high voices.
 var TONE_CAL = {
   periods: 1.5,        // length of the window used for the harmonics-to-noise ratio, in vocal-fold cycles
-  w: { clarity: 20, resonance: 35, consistency: 25, steadiness: 20 },   // points per part, 100 in all
+  w: { clarity: 20, resonance: 35, consistency: 25, steadiness: 20 },   // points shown per part (consistency is shown, not scored)
   hnr: [8, 22],        // clarity: dB, breathy/noisy to clear
   spr: [-40, -12],     // resonance: dB, no ring to strong ring (low voice types)
   sprHigh: [-40, -16], // resonance for the high voice types
@@ -1756,7 +1756,10 @@ function tonePart(N, high) {
   return o;
 }
 // notes: toneNote() results for the low, middle and high note (null = not heard).
-// Score out of 100 = Clarity 20 + Resonance 35 + Consistency 25 + Steadiness 20 (TONE_CAL.w).
+// Score out of 100 = the plain average of the three note scores (a note that was not heard counts 0).
+// Each note score is clarity, resonance and steadiness in the proportions 20 : 35 : 20 (TONE_CAL.w).
+// Consistency between the notes (out of 25) is worked out and shown, but is not part of the score
+// (Hasan, 2026-12-10: the overall must be the average of the three numbers on the note cards).
 // opt.high: a high voice type (true/false). Left out, the middle of the sung notes decides.
 function scoreTone(notes, opt) {
   var C = TONE_CAL, W = C.w, heard = notes.filter(Boolean), n = notes.length;
@@ -1784,7 +1787,8 @@ function scoreTone(notes, opt) {
   var prof = { hnr: avg('hnr'), spr: avg('spr'), bright: avg('bright'), rich: avg('rich'), shim: avg('shim'), wobble: avg('wobble'), clip: avg('clip') };
   prof.pos = _lin(prof.bright, C.bright[0], C.bright[1]);   // 0 = dark, 1 = bright
   prof.words = toneWords(prof);
-  return { score: parts.clarity + parts.resonance + parts.consistency + parts.steadiness, parts: parts, notes: per, heard: heard.length, span: span, high: high,
+  var score = Math.round(mean(per.map(function (o) { return o ? o.score : 0; })));
+  return { score: score, parts: parts, notes: per, heard: heard.length, span: span, high: high,
     spread: { hnr: sHnr, spr: sSpr, level: sLev }, profile: prof };
 }
 // Three plain words for a tone profile: its colour, its body and its texture.
@@ -3639,7 +3643,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       + '<p class="muted" style="font-size:12px;margin-top:12px">Measured: voice-to-noise ' + Math.round(P.hnr) + ' dB, ring ' + (P.spr == null ? 'not available' : Math.round(P.spr) + ' dB') + ', loudness shake ' + P.wobble.toFixed(1) + ' dB, roughness ' + P.shim.toFixed(1) + ' dB. Microphones colour the sound, so compare runs made on the same device.</p></div>'
       + '<div><div class="row between"><h3>Your tone colour</h3><span class="pill">not scored</span></div><div class="tonewords">' + capital(P.words.join(', ')) + '</div>'
       + '<div class="toneslider" role="img" aria-label="Tone colour: ' + Math.round(P.pos * 100) + ' percent of the way from dark to bright"><i style="left:' + Math.round(P.pos * 100) + '%"></i></div><div class="tonescale"><span>Dark</span><span>Balanced</span><span>Bright</span></div>'
-      + '<ul class="tips">' + tips.join('') + '</ul><p class="muted" style="font-size:13px;margin-top:8px">There is no right or wrong tone colour, and these words are never scored. Clarity, ring, evenness and steadiness are. A voice with a strong ring usually also measures brighter.</p></div></div>';
+      + '<ul class="tips">' + tips.join('') + '</ul><p class="muted" style="font-size:13px;margin-top:8px">There is no right or wrong tone colour, and these words are never scored. Clarity, ring and steadiness are. A voice with a strong ring usually also measures brighter.</p></div></div>';
     $('tqFinal').hidden = false; celebrate('tone', R.score, pbr, $('tqFinal'));
     $('tqFinal').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
