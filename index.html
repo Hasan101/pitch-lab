@@ -137,10 +137,6 @@ ul.tips{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:
 .vtype h3{font-size:19px}
 /* tone quality */
 .cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.cards.tone{grid-template-columns:repeat(4,minmax(0,1fr))}
-.cards.tone .nc.even{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.tqsum{font-size:13px;color:var(--muted);margin:0}
-.tqsum b{color:var(--fg);font-weight:600}
 .parts{display:flex;flex-direction:column;gap:14px;margin-top:12px}
 .part .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:600 15px var(--display)}
 .part .top b{font:500 14px var(--mono)}
@@ -545,7 +541,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
       <h2>Tone quality</h2>
       <span class="muted" style="font-size:13px">3 notes · sing "ah" for 4 seconds each</span>
     </div>
-    <p class="muted" style="font-size:14px">This test listens to how your voice sounds, not which note you hit. Your score out of 100 is clarity (20), resonance, the ring that makes a voice carry (35), consistency from low to high (25) and steadiness (20). Full marks ask for the tone of a trained singer. You also get your tone colour, from dark to bright, which is never scored.</p>
+    <p class="muted" style="font-size:14px">This test listens to how your voice sounds, not which note you hit. Your score out of 100 is the average of the three notes. Each note is scored on clarity, resonance (the ring that makes a voice carry) and steadiness. Consistency from low to high is shown too, but does not change your score. Full marks ask for the tone of a trained singer. You also get your tone colour, from dark to bright, which is never scored.</p>
     <p class="muted" id="tqZone" style="font-size:13px;margin:0"></p>
     <div class="stage">
       <div>
@@ -557,8 +553,7 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
     </div>
     <div class="timer"><i id="tqTimer"></i></div>
     <canvas class="trail" id="cTone"></canvas>
-    <div class="cards tone" id="tqCards"></div>
-    <p class="tqsum" id="tqSum"></p>
+    <div class="cards three" id="tqCards"></div>
     <div id="tqFinal" hidden></div>
     <div class="pbreset" data-pb="tone"></div>
   </section>
@@ -1739,7 +1734,7 @@ function toneNote(frames) {
 // lessons about -19 and -23 dB, so the ring has its own full-marks point for low and high voices.
 var TONE_CAL = {
   periods: 1.5,        // length of the window used for the harmonics-to-noise ratio, in vocal-fold cycles
-  w: { clarity: 20, resonance: 35, consistency: 25, steadiness: 20 },   // points per part, 100 in all
+  w: { clarity: 20, resonance: 35, consistency: 25, steadiness: 20 },   // points shown per part (consistency is shown, not scored)
   hnr: [8, 22],        // clarity: dB, breathy/noisy to clear
   spr: [-40, -12],     // resonance: dB, no ring to strong ring (low voice types)
   sprHigh: [-40, -16], // resonance for the high voice types
@@ -1761,7 +1756,10 @@ function tonePart(N, high) {
   return o;
 }
 // notes: toneNote() results for the low, middle and high note (null = not heard).
-// Score out of 100 = Clarity 20 + Resonance 35 + Consistency 25 + Steadiness 20 (TONE_CAL.w).
+// Score out of 100 = the plain average of the three note scores (a note that was not heard counts 0).
+// Each note score is clarity, resonance and steadiness in the proportions 20 : 35 : 20 (TONE_CAL.w).
+// Consistency between the notes (out of 25) is worked out and shown, but is not part of the score
+// (Hasan, 2026-12-10: the overall must be the average of the three numbers on the note cards).
 // opt.high: a high voice type (true/false). Left out, the middle of the sung notes decides.
 function scoreTone(notes, opt) {
   var C = TONE_CAL, W = C.w, heard = notes.filter(Boolean), n = notes.length;
@@ -1789,7 +1787,8 @@ function scoreTone(notes, opt) {
   var prof = { hnr: avg('hnr'), spr: avg('spr'), bright: avg('bright'), rich: avg('rich'), shim: avg('shim'), wobble: avg('wobble'), clip: avg('clip') };
   prof.pos = _lin(prof.bright, C.bright[0], C.bright[1]);   // 0 = dark, 1 = bright
   prof.words = toneWords(prof);
-  return { score: parts.clarity + parts.resonance + parts.consistency + parts.steadiness, parts: parts, notes: per, heard: heard.length, span: span, high: high,
+  var score = Math.round(mean(per.map(function (o) { return o ? o.score : 0; })));
+  return { score: score, parts: parts, notes: per, heard: heard.length, span: span, high: high,
     spread: { hnr: sHnr, spr: sSpr, level: sLev }, profile: prof };
 }
 // Three plain words for a tone profile: its colour, its body and its texture.
@@ -3547,7 +3546,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
   // is not scored here, only how it sounds: see toneFrame / toneNote / scoreTone in the core above.
   // The notes come from the voice type, like Pitch match. The canvas shows the live overtones.
   var TQ_SING = 4000, TQ_LABEL = ['Low', 'Middle', 'High'];
-  var tq = { running: false, done: false, sum: null, high: null, token: 0, notes: [], res: [], raw: [], idx: -1, phase: 'idle', ps: 0, plen: 1, frames: null, lastT: 0, spec: null, peak: -50 };
+  var tq = { running: false, done: false, high: null, token: 0, notes: [], res: [], raw: [], idx: -1, phase: 'idle', ps: 0, plen: 1, frames: null, lastT: 0, spec: null, peak: -50 };
   function tqNotes() { var z = gameZone(), e = Math.round((z.hi - z.lo) / 12); return z.from === 'default' ? [50, 55, 60] : [z.lo + e, Math.round((z.lo + z.hi) / 2), z.hi - e]; }
   function tqPhase(p, len, label) {
     tq.phase = p; tq.ps = performance.now(); tq.plen = len || 1;
@@ -3561,29 +3560,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       else if (r === null) { cls += ' b'; s = '–'; l = 'not heard'; }
       if (i === tq.idx && r === undefined) cls += ' now';
       return '<div class="' + cls + '"><div class="n">' + name + '</div><div class="s">' + s + '</div><div class="l">' + l + '</div></div>';
-    }).join('') + tqEvenCard();
-    tqSumLine();
-  }
-  // The overall score is not the plain average of the three note scores: a quarter of it is how
-  // even the tone stays from note to note, which no single note can show. So that part gets its
-  // own card beside the notes (as a score out of 100), and a line under the cards adds it all up.
-  function tqEvenCard() {
-    var R = tq.sum, cls = 'nc even', s = '·';
-    if (R) { s = Math.round(100 * R.parts.consistency / TONE_CAL.w.consistency); cls += s >= 75 ? ' g' : s >= 50 ? ' w' : ' b'; }
-    return '<div class="' + cls + '"><div class="n">Even</div><div class="s">' + s + '</div><div class="l">low to high</div></div>';
-  }
-  function tqSumLine() {
-    var R = tq.sum, W = TONE_CAL.w, nw = 100 - W.consistency, el = $('tqSum');
-    if (!R) { el.innerHTML = 'Your score: the average of the three notes counts for ' + nw + ' points, and how even your tone stays from low to high for ' + W.consistency + '.'; return; }
-    var avg = Math.round(mean(tq.res.map(function (r) { return r ? r.score : 0; }))), pts = R.score - R.parts.consistency;
-    el.innerHTML = 'How ' + R.score + ' adds up: your three notes average <b>' + avg + '</b>, which gives <b>' + pts + ' of ' + nw + '</b> points. Evenness from low to high gives <b>' + R.parts.consistency + ' of ' + W.consistency + '</b>.';
+    }).join('');
   }
   function toneShow() {
     var z = gameZone();
     $('tqZone').innerHTML = zoneLine({ from: z.from, vt: z.vt }, 'Notes');
     if (tq.running || tq.done) return;
     var best = pbGet('tone');
-    tq.notes = tqNotes(); tq.res = []; tq.sum = null; tq.idx = -1; tqCards(); tqPhase('idle');
+    tq.notes = tqNotes(); tq.res = []; tq.idx = -1; tqCards(); tqPhase('idle');
     $('tqTarget').textContent = '–'; $('tqStart').textContent = 'Start'; $('tqFinal').hidden = true;
     $('tqMsg').textContent = (best != null ? 'Your personal best: ' + best + ' out of 100. ' : '') + 'Press start. You hear a note, then sing "ah" on it and hold it for 4 seconds. Three notes: low, middle, high.';
   }
@@ -3594,7 +3578,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
   async function tqRun() {
     if (!(await ensureMic())) return;
     var tok = ++tq.token;
-    tq.running = true; tq.done = false; tq.sum = null; tq.notes = tqNotes(); tq.res = []; tq.raw = []; tq.idx = -1;
+    tq.running = true; tq.done = false; tq.notes = tqNotes(); tq.res = []; tq.raw = []; tq.idx = -1;
     // low or high voice (it sets how much ring earns full marks): by voice type, else by the middle note
     var vt = voiceTypeFor(); tq.high = isHighVoice(vt ? vt.name : null, vt ? null : tq.notes[1]);
     $('tqFinal').hidden = true; $('tqStart').textContent = 'Stop';
@@ -3627,7 +3611,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
   function tqFinish() {
     var R = scoreTone(tq.raw, { high: tq.high });
     if (!R) { $('tqMsg').textContent = 'Not enough singing was heard to score your tone. Check that the mic level bar moves when you sing, then try again.'; return; }
-    tq.done = true; tq.sum = R; tqCards();
+    tq.done = true;
     var pbr = pbSet('tone', R.score), P = R.profile, p = R.parts, C = TONE_CAL, W = C.w;
     store.set('pitchlab.tone', { pos: P.pos, words: P.words, score: R.score });
     $('tqMsg').textContent = 'Score: ' + R.score + ' out of 100. Your tone: ' + P.words.join(', ') + '.';
@@ -3659,7 +3643,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       + '<p class="muted" style="font-size:12px;margin-top:12px">Measured: voice-to-noise ' + Math.round(P.hnr) + ' dB, ring ' + (P.spr == null ? 'not available' : Math.round(P.spr) + ' dB') + ', loudness shake ' + P.wobble.toFixed(1) + ' dB, roughness ' + P.shim.toFixed(1) + ' dB. Microphones colour the sound, so compare runs made on the same device.</p></div>'
       + '<div><div class="row between"><h3>Your tone colour</h3><span class="pill">not scored</span></div><div class="tonewords">' + capital(P.words.join(', ')) + '</div>'
       + '<div class="toneslider" role="img" aria-label="Tone colour: ' + Math.round(P.pos * 100) + ' percent of the way from dark to bright"><i style="left:' + Math.round(P.pos * 100) + '%"></i></div><div class="tonescale"><span>Dark</span><span>Balanced</span><span>Bright</span></div>'
-      + '<ul class="tips">' + tips.join('') + '</ul><p class="muted" style="font-size:13px;margin-top:8px">There is no right or wrong tone colour, and these words are never scored. Clarity, ring, evenness and steadiness are. A voice with a strong ring usually also measures brighter.</p></div></div>';
+      + '<ul class="tips">' + tips.join('') + '</ul><p class="muted" style="font-size:13px;margin-top:8px">There is no right or wrong tone colour, and these words are never scored. Clarity, ring and steadiness are. A voice with a strong ring usually also measures brighter.</p></div></div>';
     $('tqFinal').hidden = false; celebrate('tone', R.score, pbr, $('tqFinal'));
     $('tqFinal').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
