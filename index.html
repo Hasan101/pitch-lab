@@ -1274,7 +1274,9 @@ function voiceBandLevel(x, sr) {
 }
 // win: the newest ~140 ms; cands: its pYIN candidates. Returns the candidates that belong to a
 // voice, or an empty list while the gate is shut. dt: ms since the previous frame.
-VoiceGate.prototype.filter = function (win, cands, dt) {
+// muted: the site itself is playing a note. Nothing is searched then (the gate's own search above
+// 150 Hz would find the note coming out of the speaker), and the background is not raised by it.
+VoiceGate.prototype.filter = function (win, cands, dt, muted) {
   dt = dt || 16.7;
   var sr = this.sr, lv = voiceBandLevel(win, sr), vb = lv.vb, L = lv.L, self = this;
   // the mic's first frames can be pure digital silence; learn the background from real sound only
@@ -1302,7 +1304,7 @@ VoiceGate.prototype.filter = function (win, cands, dt) {
       kept.push({ m: m, p: c.p });
     }
   };
-  if (snr >= this.snrDb) {
+  if (snr >= this.snrDb && !muted) {
     check(cands);
     // a loud engine can hide the voice from the full-range search, so also search above 150 Hz
     // (keeps the fundamental of most sung notes, removes most of the engine and road rumble)
@@ -1320,7 +1322,7 @@ VoiceGate.prototype.filter = function (win, cands, dt) {
   // a long held note well above the background still lasts tens of seconds).
   var rise = !(this.open || pass) ? 0.003 : this.openFor < 5000 ? 0.0003 : 0.001;
   if (L < this.floor) this.floor += Math.min(1, 0.02 * dt) * (L - this.floor);
-  else this.floor += Math.min(L - this.floor, rise * dt);
+  else if (!muted) this.floor += Math.min(L - this.floor, rise * dt);
   this.last = { level: L, floor: this.floor, snr: snr, per: bestPer, pass: pass };
   var out = this.open ? kept : [];
   out.aperLow = cands.aperLow;
@@ -1961,9 +1963,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     }
     // pYIN candidates -> HMM tracker. The tracker returns its best path for the last few frames,
     // so the newest part of the line can be corrected once more evidence has arrived.
-    var cands = level > 0.003 && now > eng.muteUntil ? pyinCandidates(win, sr) : [];
+    var muted = now <= eng.muteUntil, cands = level > 0.003 && !muted ? pyinCandidates(win, sr) : [];
     // keep only what sounds like a voice: steady background (car engine, fan, hum) is learned and ignored
-    cands = eng.gate.filter(win, cands, eng.lastT ? Math.min(100, now - eng.lastT) : 16.7); eng.lastT = now;
+    cands = eng.gate.filter(win, cands, eng.lastT ? Math.min(100, now - eng.lastT) : 16.7, muted); eng.lastT = now;
     var path = eng.tracker.push(cands);
     eng.trail.push({ t: now, m: null });
     for (var k = 0; k < path.length && k < eng.trail.length; k++) eng.trail[eng.trail.length - path.length + k].m = path[k];
@@ -2114,7 +2116,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g: g, w: w, h: h };
   }
-  // pts: [{t,m}], o: {t0,t1,lo,hi,target,band,marks:[{m,color,label}],hideFrom,segs}
+  // pts: [{t,m}], o: {t0,t1,lo,hi,target,band,marks:[{m,color,label}],show,segs}
+  // show: [[t0, t1]] in a test sung by ear, the only stretches of the line that are drawn (the notes
+  // that are over). Everything else stays hidden, whenever the reading arrived: the tracker corrects
+  // the last few readings after the fact, so a line could otherwise pop up just before a note's start.
   // segs: [{t0, t1, target}] the notes sung so far in this run. Each keeps its own green band over
   // the time it was sung, and its line is coloured against that note, not against the next one.
   function drawTrail(cv, pts, o) {
@@ -2156,8 +2161,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     var prev = null;
     for (var i = 0; i < pts.length; i++) {
       var p = pts[i];
-      if (o.hideFrom != null && p.t >= o.hideFrom) break;   // singing by ear: this part shows once the note is over
-      if (p.m == null || p.t < o.t0) { prev = null; continue; }
+      if (p.m == null || p.t < o.t0 || (o.show && !o.show.some(function (s) { return p.t >= s[0] && p.t <= s[1]; }))) { prev = null; continue; }
       var col = C.sky;
       var tg = targetAt(p.t);
       if (tg != null) { var d = Math.abs((p.m - tg) * 100 - Math.round((p.m - tg) / 12) * 1200); col = d < 25 ? C.good : d < 60 ? C.warn : C.coral; }
@@ -2167,14 +2171,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       prev = p;
     }
   }
-  // "Sing by ear" written across the part of the picture where the line is hidden
-  function drawEarNote(cv, o) {
-    var F = fit(cv), g = F.g, w = F.w, h = F.h, padL = 40, x0 = Math.max(padL, padL + (o.hideFrom - o.t0) / (o.t1 - o.t0) * (w - padL - 8));
+  // "Sing by ear" written across the part of the picture where the line is hidden (from time `from` on)
+  function drawEarNote(cv, o, from, text) {
+    var F = fit(cv), g = F.g, w = F.w, h = F.h, padL = 40, x0 = Math.max(padL, padL + (from - o.t0) / (o.t1 - o.t0) * (w - padL - 8));
     g.fillStyle = hexA(C.bg, 0.4); g.fillRect(x0, 0, w - x0, h);
     g.font = '600 13px ' + css.getPropertyValue('--body'); g.fillStyle = C.fg; g.textAlign = 'right'; g.textBaseline = 'top';
     g.fillText('Singing by ear', w - 10, 10);
     g.font = '12px ' + css.getPropertyValue('--body'); g.fillStyle = C.muted;
-    g.fillText('your line shows after the note', w - 10, 28); g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(text, w - 10, 28); g.textAlign = 'left'; g.textBaseline = 'middle';
   }
   function hexA(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
   // keep the live view centred on the voice, easing rather than jumping
@@ -2216,13 +2220,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
   })();
   function pbGet(k) { var v = pbAll()[k]; return typeof v === 'number' ? v : null; }
   // Test or practice, in Pitch match, Scale match and Note transition. A test is sung by ear: the
-  // pitch line stays hidden while a scored note (or move) is sung and shows once it is over. In practice the line is always there, and nothing is saved.
+  // pitch line stays hidden from Start on and shows only for a note (or move) that is over; in Scale
+  // match, once all five notes are over. In practice the line is always there, and nothing is saved.
   var earMode = true;
   function drawModes() {
     ['gModes', 'exModes', 'ntModes'].forEach(function (id) {
       var busy = id === 'gModes' ? game.running : id === 'exModes' ? ex.running : !!nt && nt.running;
       [].forEach.call($(id).querySelectorAll('.chip'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.ear === '1') === earMode)); b.disabled = busy; });
-      $(id).querySelector('p').textContent = earMode ? 'Your pitch line is hidden while you sing and shows after each ' + (id === 'ntModes' ? 'move' : 'note') + '. This is the run that counts.'
+      $(id).querySelector('p').textContent = earMode ? 'Your pitch line is hidden while you sing and shows after ' + (id === 'ntModes' ? 'each move' : id === 'exModes' ? 'the 5 notes' : 'each note') + '. This is the run that counts.'
         : 'You see your pitch line while you sing. Good for training; the score is not saved.';
     });
   }
@@ -2892,9 +2897,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     // stays where it was when the next one comes up
     if (game.running && game.notes.length) { var fv = fixedView(game.notes, 7); w.lo = fv.lo; w.hi = fv.hi; view.c = fv.c; }
     else if (game.target != null) { view.c += (game.target - view.c) * 0.15; w.lo = view.c - 7; w.hi = view.c + 7; }
-    var ear = game.running && !game.practice && game.phase === 'sing' ? game.phaseStart : null;
-    drawTrail($('cGame'), eng.trail, Object.assign(w, { target: game.target, band: 0.25, hideFrom: ear, segs: game.segs }));
-    if (ear != null) drawEarNote($('cGame'), w);
+    // a test is sung by ear: from Start to the last note, only the notes that are over have a line
+    var ear = game.running && !game.practice;
+    drawTrail($('cGame'), eng.trail, Object.assign(w, { target: game.target, band: 0.25, segs: game.segs,
+      show: ear ? game.segs.filter(function (s) { return s.t1 != null; }).map(function (s) { return [s.t0, s.t1]; }) : null }));
+    if (ear && game.phase === 'sing') drawEarNote($('cGame'), w, game.phaseStart, 'your line shows after the note');
     var p = game.phase === 'idle' ? 0 : Math.min(1, (now - game.phaseStart) / game.phaseLen);
     $('gTimer').style.width = (p * 100) + '%';
     $('gTimer').style.background = game.phase === 'sing' ? C.coral : C.sky;
@@ -3531,11 +3538,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
   drawModes();
   function renderEx(now) {
     var w = liveWindow(now, ex.kind === 'siren' ? 14 : 8);
-    var ear = ex.kind === 'scale' && ex.running && !ex.practice && ex.phase === 'sing' ? ex.ps : null;
+    // a test is sung by ear: no line at all from Start until the five notes are scored (the notes
+    // follow each other without a pause, so a line shown after one note would come up during the next)
+    var ear = ex.kind === 'scale' && ex.running && !ex.practice;
     if (ex.kind === 'scale' && ex.running && ex.scale) { var fv = fixedView(ex.scale.notes, 8); w.lo = fv.lo; w.hi = fv.hi; view.c = fv.c; }
     else if (ex.target != null && ex.kind !== 'siren') { view.c += (ex.target - view.c) * 0.15; w.lo = view.c - 8; w.hi = view.c + 8; }
-    drawTrail($('cEx'), eng.trail, Object.assign(w, ex.target != null && ex.kind !== 'siren' ? { target: ex.target, band: ex.kind === 'long' ? LONG_DRIFT : 0.5, hideFrom: ear, segs: ex.kind === 'scale' ? ex.segs : null } : { segs: ex.kind === 'scale' ? ex.segs : null }));
-    if (ear != null) drawEarNote($('cEx'), w);
+    drawTrail($('cEx'), eng.trail, Object.assign(w, ex.target != null && ex.kind !== 'siren' ? { target: ex.target, band: ex.kind === 'long' ? LONG_DRIFT : 0.5, show: ear ? [] : null, segs: ex.kind === 'scale' ? ex.segs : null } : { show: ear ? [] : null, segs: ex.kind === 'scale' ? ex.segs : null }));
+    if (ear && ex.segs && ex.segs.length) drawEarNote($('cEx'), w, ex.segs[0].t0, 'your line shows after the 5 notes');
     var p = ex.phase === 'idle' || ex.phase === 'done' ? 0 : Math.min(1, (now - ex.ps) / ex.plen);
     if (ex.kind === 'long' && ex.phase === 'sing' && ex.ln && ex.ln.started) { var best = exBest('long'); p = Math.min(1, (ex.ln.lastOn - ex.ln.t0) / 1000 / (best ? best.sec : 20)); }
     $('exTimer').style.width = (p * 100) + '%';
