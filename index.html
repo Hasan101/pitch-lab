@@ -202,19 +202,30 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt .pbw{display:flex;align-items:center;gap:8px}
 .tt .pbr:not(:empty){width:56px;height:85px;flex:none;margin:-12px 4px -6px 0;align-self:start}
 .tt .pbw{align-self:stretch}
-/* the rank's name beside the banner on a test card: jagged lettering in the rank's colours, louder with each rank */
-.tt .pbn{font:400 20px/1 'Metal Mania',var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;align-self:center;
-  background:linear-gradient(180deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 .6px #0b1322) drop-shadow(0 0 .6px #0b1322) drop-shadow(0 1px 0 #0b1322) drop-shadow(0 2px 2px rgba(11,19,34,.45))}
+/* the rank's name beside the banner on a test card: jagged lettering in the rank's colours on a rough brush stroke
+   that runs in under the banner; the stroke takes the banner's dark colour */
+.tt .pbr{position:relative;z-index:1}
+.tt .pbn{position:relative;align-self:center;display:flex;align-items:center;padding:6px 4px 6px 16px;margin-right:-6px}
 .tt .pbn:empty{display:none}
-.tt .pbn.rk0{--n1:#eef1f5;--n2:#aeb7c4;font-size:16px}
-.tt .pbn.rk1{--n1:#ffd9b0;--n2:#b9692f;font-size:18px}
-.tt .pbn.rk2{--n1:#ffffff;--n2:#aab5c6;font-size:20px}
-.tt .pbn.rk3{--n1:#fff3a6;--n2:#f0a500;font-size:23px;letter-spacing:.06em}
-.tt .pbn.rk4{--n1:#f2fffd;--n2:#35c9bd;font-size:24px;letter-spacing:.07em;filter:drop-shadow(0 0 .6px #0b1322) drop-shadow(0 0 .6px #0b1322) drop-shadow(0 1px 0 #0b1322) drop-shadow(0 0 6px rgba(125,219,210,.9))}
-.tt .pbn.rk5{--n1:#ffffff;--n2:#3b8dff;font-size:26px;letter-spacing:.08em;transform:skewX(-6deg);filter:drop-shadow(0 0 .6px #081a5c) drop-shadow(0 0 .6px #081a5c) drop-shadow(0 1px 0 #081a5c) drop-shadow(0 0 8px rgba(120,190,255,1))}
-.tt .pbn.rk6{--n1:#ff5a68;--n2:#8f0012;font-size:30px;letter-spacing:.09em;transform:skewX(-8deg);filter:drop-shadow(0 0 .8px #000) drop-shadow(0 0 .8px #000) drop-shadow(0 0 .8px #000) drop-shadow(0 2px 0 #000) drop-shadow(0 0 9px rgba(255,30,50,.95))}
-@media (max-width:560px){ .tt .pbn{writing-mode:vertical-rl;transform:rotate(180deg)!important;font-size:15px!important;letter-spacing:.05em!important;margin-right:-2px} }
+.tt .pbn .br{position:absolute;left:0;top:0;width:calc(100% + 44px);height:100%;overflow:visible}
+.tt .pbn .brv{display:none}
+.tt .pbn .br path{fill:var(--nb)}
+.tt .pbn i{position:relative;font:400 30px/1 'Metal Mania',var(--display);font-style:normal;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;
+  background:linear-gradient(180deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 .6px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 var(--ng,0) var(--nc,transparent))}
+.tt .pbn.rk0{--n1:#eef1f5;--n2:#aeb7c4;--nb:#22382c}
+.tt .pbn.rk1{--n1:#ffd9b0;--n2:#d08445;--nb:#472610}
+.tt .pbn.rk2{--n1:#ffffff;--n2:#b4bfcf;--nb:#3c4454}
+.tt .pbn.rk3{--n1:#fff3a6;--n2:#f0a500;--nb:#5e0716}
+.tt .pbn.rk4{--n1:#f2fffd;--n2:#35c9bd;--nb:#0a4044;--ng:5px;--nc:rgba(125,219,210,.8)}
+.tt .pbn.rk5{--n1:#ffffff;--n2:#5aa2ff;--nb:#0f2b78;--ng:7px;--nc:rgba(120,190,255,.95)}
+.tt .pbn.rk6{--n1:#ff5a68;--n2:#b30018;--nb:#050506;--ng:3px;--nc:rgba(255,30,50,.8)}
+@media (max-width:560px){
+  .tt .pbn{writing-mode:vertical-rl;transform:rotate(180deg);padding:14px 3px 4px;margin-right:-4px}
+  .tt .pbn i{font-size:16px;letter-spacing:.05em}
+  .tt .pbn .brh{display:none}
+  .tt .pbn .brv{display:block;left:-24px;top:0;width:calc(100% + 24px);height:100%}
+}
 .tt .pbw>.pb{align-self:center}
 .tt .pbr>svg{width:56px;height:85px;display:block;filter:drop-shadow(0 3px 3px rgba(11,19,34,.4))}
 .ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 8px}
@@ -2511,12 +2522,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
       b.onclick = function () { voiceOpen = false; setVoicePick(b.dataset.v || null); };
     });
   }
+  // A rough brush stroke behind the rank's name on a test card: ragged at the free end, uneven along the edges.
+  var BRUSH = (function () {
+    var d1 = 'M16 13 C44 7 82 12 122 8 C152 6 182 10 200 8 L200 53 C170 56 140 50 110 55 C80 58 50 51 24 56 L6 51 L19 47 L1 41 L21 37 L8 31 L22 26 L3 21 L20 18 Z';
+    var d2 = 'M0 9 L34 8 L30 12 Z M-6 33 L10 31 L10 35 Z M2 57 L40 55 L36 59 Z M60 3 L110 2 L96 6 Z M70 59 L130 57 L120 61 Z';
+    var one = function (cls, vb, tf, freq) { // sideways for wide screens, upright (x and y swapped) for phones
+      return '<svg class="br ' + cls + '" viewBox="' + vb + '" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="brf' + cls + '" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="' + freq + '" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'
+        + '<g filter="url(#brf' + cls + ')"><g' + tf + '><path d="' + d1 + '"/><path d="' + d2 + '" opacity=".85"/></g></g></svg>';
+    };
+    return one('brh', '0 0 200 60', '', '.035 .22') + one('brv', '0 0 60 200', ' transform="matrix(0 1 1 0 0 0)"', '.22 .035');
+  })();
   function drawHomeBests() {
     document.querySelectorAll('.tt[data-go]').forEach(function (b) {
       var k = PB_KEYS[b.dataset.go], v = pbGet(k), el = b.querySelector('.pb b');
       var rk = v == null ? null : (k === 'range' ? rankForRange(v) : rankFor(v)), pbr = b.querySelector('.pbr'), pbn = b.querySelector('.pbn');
       if (!pbn) { pbn = document.createElement('span'); pbn.setAttribute('aria-hidden', 'true'); pbr.parentNode.insertBefore(pbn, pbr); }
-      pbn.className = 'pbn' + (rk ? ' rk' + RANKS.indexOf(rk) : ''); pbn.textContent = rk ? rk.name : '';
+      pbn.className = 'pbn' + (rk ? ' rk' + RANKS.indexOf(rk) : ''); pbn.innerHTML = rk ? BRUSH + '<i>' + rk.name + '</i>' : '';
       pbr.innerHTML = rk ? rankBanner(rk) : '';
       var pg = nextRank(k, v), bar = b.querySelector('.prog .bar'), lab = b.querySelector('.prog small');
       bar.hidden = v == null; bar.firstChild.style.width = Math.round(pg.frac * 100) + '%'; lab.textContent = pg.text;
