@@ -1264,8 +1264,22 @@ function VoiceGate(sr, opt) {
   this.floor = opt.floor != null ? opt.floor : null;     // background level of the voice band, dB
   this.age = opt.floor != null ? 1e9 : 0;                // ms since the gate started listening
   this.open = false; this.passMs = 0; this.failMs = 0; this.openFor = 0;
+  this.clock = 0; this.ups = []; this.kept = [];   // see _upOk
   this.last = null;      // diagnostics of the newest frame
 }
+// The gate can move a reading up by one or two octaves (see `check` in filter). That is right for a
+// steady sound, but in the middle of a jump between two notes the window holds a bit of both, nothing
+// repeats well, and the rule can fire by chance for a frame or two: the line then shoots an octave or
+// two above the note. So a move up to pitch m is believed only when the voice was just heard near m
+// (within 0.3 s), or when the rule has pointed there in at least 4 of the frames of the last 0.12 s.
+// Until then the reading stays where the detector found it.
+VoiceGate.prototype._upOk = function (m) {
+  var t = this.clock, near = function (q) { return Math.abs(q.m - m) < 1.5; };
+  this.ups = this.ups.filter(function (q) { return t - q.t <= 120; });
+  var seen = this.ups.filter(near).length;
+  if (!this.ups.some(function (q) { return q.t === t && near(q); })) this.ups.push({ t: t, m: m });
+  return seen >= 4 || this.kept.some(function (q) { return t - q.t <= 300 && near(q); });
+};
 // Voice-band loudness (dB) of the newest 50 ms of x.
 function voiceBandLevel(x, sr) {
   var vb = voiceBand(x, sr), n = Math.min(vb.length, Math.round(sr * 0.05)), e = 0;
@@ -1277,7 +1291,7 @@ function voiceBandLevel(x, sr) {
 // muted: the site itself is playing a note. Nothing is searched then (the gate's own search above
 // 150 Hz would find the note coming out of the speaker), and the background is not raised by it.
 VoiceGate.prototype.filter = function (win, cands, dt, muted) {
-  dt = dt || 16.7;
+  dt = dt || 16.7; this.clock += dt;
   var sr = this.sr, lv = voiceBandLevel(win, sr), vb = lv.vb, L = lv.L, self = this;
   // the mic's first frames can be pure digital silence; learn the background from real sound only
   // and when the mic opens, take the first half second just to measure the background (the
@@ -1298,7 +1312,7 @@ VoiceGate.prototype.filter = function (win, cands, dt, muted) {
       // well at 1/2, 1/3 or 1/4 of that period, the voice is really up there.
       for (var k = 4; k >= 2; k--) {
         var mk = m + 12 * Math.log2(k);
-        if (mk <= 108 && voicePeriodicity(vb, sr, mk) >= Math.max(self.minPer, per - 0.02)) { m = mk; break; }
+        if (mk <= 108 && voicePeriodicity(vb, sr, mk) >= Math.max(self.minPer, per - 0.02)) { if (self._upOk(mk)) m = mk; break; }
       }
       if (kept.some(function (q) { return Math.abs(q.m - m) < 0.3; })) continue;
       kept.push({ m: m, p: c.p });
@@ -1310,7 +1324,9 @@ VoiceGate.prototype.filter = function (win, cands, dt, muted) {
     // (keeps the fundamental of most sung notes, removes most of the engine and road rumble)
     check(pyinCandidates(highPass(win, sr, 150), sr));
   }
-  var pass = kept.length > 0;
+  var pass = kept.length > 0, now = this.clock;
+  this.kept = this.kept.filter(function (q) { return now - q.t <= 300; });
+  kept.forEach(function (q) { self.kept.push({ t: now, m: q.m }); });
   if (pass) { this.passMs += dt; this.failMs = 0; } else { this.failMs += dt; this.passMs = 0; }
   if (!this.open && this.passMs >= this.openMs) { this.open = true; this.openFor = 0; }
   else if (this.open && this.failMs > this.holdMs) this.open = false;
@@ -1328,7 +1344,7 @@ VoiceGate.prototype.filter = function (win, cands, dt, muted) {
   out.aperLow = cands.aperLow;
   return out;
 };
-VoiceGate.prototype.reset = function () { this.floor = null; this.age = 0; this.open = false; this.passMs = 0; this.failMs = 0; this.openFor = 0; };
+VoiceGate.prototype.reset = function () { this.floor = null; this.age = 0; this.open = false; this.passMs = 0; this.failMs = 0; this.openFor = 0; this.ups = []; this.kept = []; };
 
 // ---- Scores out of 100 for the exercises ----
 // Long tone: how long and how steady (pitch spread in cents around the held note: under 5 cents is
@@ -1390,29 +1406,48 @@ function scoreSiren(pts) {
 var INTERVAL_NAMES = { 1: 'semitone', 2: 'whole tone', 3: 'minor third', 4: 'major third', 5: 'fourth', 6: 'tritone', 7: 'fifth', 8: 'minor sixth', 9: 'major sixth', 10: 'minor seventh', 11: 'major seventh', 12: 'octave' };
 function intervalName(st) { return INTERVAL_NAMES[Math.abs(Math.round(st))] || Math.abs(Math.round(st)) + ' semitones'; }
 // A flick: a few readings that leap more than 3 semitones away from the line and leap straight back
-// within a tenth of a second (seen on big upward jumps: the line shoots far above the second note for
-// 2 or 3 readings, then carries on from below it). Nobody aims at such a pitch or hears it as a note:
-// it is the detector slipping, or the voice cracking for an instant as it changes register. It is
-// neither drawn nor scored (it used to count as a full overshoot). trClean returns a copy of the
-// samples with those readings set to null. A real overshoot is not touched: it comes back gradually,
-// not in one leap, and a jump itself leaps only once.
-var TR_FLICK = { leap: 3, ms: 100 };
-function trClean(samples) {
-  var out = samples.map(function (s) { return { t: s.t, m: s.m }; }), v = out.filter(function (s) { return s.m != null; });
-  var p = 0, i, j, k;   // p: the last reading that was kept
+// within a tenth of a second (seen on big upward jumps: the line shot far above the second note for
+// 2 or 3 readings, then carried on from below it). Nobody aims at such a pitch or hears it as a note:
+// it is the detector slipping on the blurred sound in the middle of a jump, or the voice cracking for
+// an instant as it changes register. A real overshoot is not a flick: it comes back gradually, not in
+// one leap, and a jump itself leaps only once.
+// _flicks(v): v are voiced readings [{t (ms), m}] in time order. Returns [[before, first, after]]:
+// the flick is v[first..after-1], v[before] is the last reading ahead of it, v[after] the one it leaps back to.
+var FLICK = { leap: 3, ms: 100 };
+function _flicks(v) {
+  var runs = [], p = 0, i, j;   // p: the last reading that is not part of a flick
   for (i = 1; i < v.length; i++) {
     var d = v[i].m - v[p].m, dir = d > 0 ? 1 : -1;
-    if (Math.abs(d) <= TR_FLICK.leap) { p = i; continue; }
-    // a leap. Is it a flick: do the readings from here leap back the other way within TR_FLICK.ms?
+    if (Math.abs(d) <= FLICK.leap) { p = i; continue; }
+    // a leap. Is it a flick: do the readings from here leap back the other way within FLICK.ms?
     var near = dir * v[i].m, end = -1;   // near: the reading of this stretch that is closest to the line
-    for (j = i + 1; j < v.length && v[j].t - v[i].t <= TR_FLICK.ms; j++) {
-      if (near - dir * v[j].m > TR_FLICK.leap) { end = j; break; }
+    for (j = i + 1; j < v.length && v[j].t - v[i].t <= FLICK.ms; j++) {
+      if (near - dir * v[j].m > FLICK.leap) { end = j; break; }
       if (dir * v[j].m < near) near = dir * v[j].m;
     }
     if (end < 0) { p = i; continue; }
-    for (k = i; k < end; k++) v[k].m = null;
-    i = end - 1;   // v[end] is looked at next, against the same last kept reading
+    runs.push([p, i, end]);
+    i = end - 1;   // v[end] is looked at next, against the same last reading
   }
+  return runs;
+}
+// The live line: flicks among the newest n readings of a trail are put back on the line, in place
+// (on the straight line between the readings on either side; when the line only starts after the
+// flick, on the reading it leaps back to). Called every frame by the engine and the clip analysis,
+// so no test ever sees a flick. The newest reading itself is never changed: a leap is only known to
+// be a flick once the line has come back, at most a tenth of a second later.
+function smoothFlicks(trail, n) {
+  var v = trail.slice(-(n || 24)).filter(function (s) { return s.m != null; });
+  _flicks(v).forEach(function (r) {
+    var a = v[r[0]], b = v[r[2]], far = v[r[1]].t - a.t > FLICK.ms;
+    for (var k = r[1]; k < r[2]; k++) v[k].m = far ? b.m : a.m + (b.m - a.m) * (v[k].t - a.t) / (b.t - a.t);
+  });
+}
+// Note transitions: a copy of the samples with the readings of every flick set to null, so a flick
+// is neither drawn nor scored (it used to count as a full overshoot).
+function trClean(samples) {
+  var out = samples.map(function (s) { return { t: s.t, m: s.m }; }), v = out.filter(function (s) { return s.m != null; });
+  _flicks(v).forEach(function (r) { for (var k = r[1]; k < r[2]; k++) v[k].m = null; });
   return out;
 }
 // Voiced readings only (flicks left out), each replaced by the median of itself and its neighbours
@@ -1829,7 +1864,7 @@ function toneWords(p) {
   return [colour, body, texture];
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { trClean: trClean, TR_FLICK: TR_FLICK, SCALE_BEAT: SCALE_BEAT, SCALE_LAG: SCALE_LAG, scoreScale: scoreScale, LONG_FULL: LONG_FULL, LONG_DRIFT: LONG_DRIFT, isHighVoice: isHighVoice, comfortZoneOf: comfortZoneOf, voiceTypeFromComfort: voiceTypeFromComfort, comfortNotes: comfortNotes, scoreJump: scoreJump, scoreSlide: scoreSlide, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+if (typeof module !== 'undefined' && module.exports) module.exports = { trClean: trClean, smoothFlicks: smoothFlicks, FLICK: FLICK, SCALE_BEAT: SCALE_BEAT, SCALE_LAG: SCALE_LAG, scoreScale: scoreScale, LONG_FULL: LONG_FULL, LONG_DRIFT: LONG_DRIFT, isHighVoice: isHighVoice, comfortZoneOf: comfortZoneOf, voiceTypeFromComfort: voiceTypeFromComfort, comfortNotes: comfortNotes, scoreJump: scoreJump, scoreSlide: scoreSlide, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -1995,6 +2030,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
     var path = eng.tracker.push(cands);
     eng.trail.push({ t: now, m: null });
     for (var k = 0; k < path.length && k < eng.trail.length; k++) eng.trail[eng.trail.length - path.length + k].m = path[k];
+    smoothFlicks(eng.trail);   // a reading that leaps away and straight back is put back on the line
     var m = path[path.length - 1];
     var last = eng.trail[eng.trail.length - 1];
     last.aper = cands.aperLow;
@@ -4002,6 +4038,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
       var path = tr.push(vg.filter(seg, c, hop / sr * 1000));
       out.push({ t: i / sr * 1000, m: null });
       for (var k = 0; k < path.length; k++) out[out.length - path.length + k].m = path[k];
+      smoothFlicks(out);
       if (out.length % 300 === 0) { onProgress && onProgress(i / n); await sleep(0); }
     }
     return out;
