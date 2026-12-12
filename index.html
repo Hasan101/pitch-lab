@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>Voice Pro</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Metal+Mania&display=swap">
 <style>
 /* Layout: one stage card per mode, a segmented mode switch above, live pitch trail as the hero of every mode. Single committed "night stage" look. */
 :root{
@@ -202,6 +202,19 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt .pbw{display:flex;align-items:center;gap:8px}
 .tt .pbr:not(:empty){width:56px;height:85px;flex:none;margin:-12px 4px -6px 0;align-self:start}
 .tt .pbw{align-self:stretch}
+/* the rank's name beside the banner on a test card: jagged lettering in the rank's colours, louder with each rank */
+.tt .pbn{font:400 20px/1 'Metal Mania',var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;align-self:center;
+  background:linear-gradient(180deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 .6px #0b1322) drop-shadow(0 0 .6px #0b1322) drop-shadow(0 1px 0 #0b1322) drop-shadow(0 2px 2px rgba(11,19,34,.45))}
+.tt .pbn:empty{display:none}
+.tt .pbn.rk0{--n1:#eef1f5;--n2:#aeb7c4;font-size:16px}
+.tt .pbn.rk1{--n1:#ffd9b0;--n2:#b9692f;font-size:18px}
+.tt .pbn.rk2{--n1:#ffffff;--n2:#aab5c6;font-size:20px}
+.tt .pbn.rk3{--n1:#fff3a6;--n2:#f0a500;font-size:23px;letter-spacing:.06em}
+.tt .pbn.rk4{--n1:#f2fffd;--n2:#35c9bd;font-size:24px;letter-spacing:.07em;filter:drop-shadow(0 0 .6px #0b1322) drop-shadow(0 0 .6px #0b1322) drop-shadow(0 1px 0 #0b1322) drop-shadow(0 0 6px rgba(125,219,210,.9))}
+.tt .pbn.rk5{--n1:#ffffff;--n2:#3b8dff;font-size:26px;letter-spacing:.08em;transform:skewX(-6deg);filter:drop-shadow(0 0 .6px #081a5c) drop-shadow(0 0 .6px #081a5c) drop-shadow(0 1px 0 #081a5c) drop-shadow(0 0 8px rgba(120,190,255,1))}
+.tt .pbn.rk6{--n1:#ff5a68;--n2:#8f0012;font-size:30px;letter-spacing:.09em;transform:skewX(-8deg);filter:drop-shadow(0 0 .8px #000) drop-shadow(0 0 .8px #000) drop-shadow(0 0 .8px #000) drop-shadow(0 2px 0 #000) drop-shadow(0 0 9px rgba(255,30,50,.95))}
+@media (max-width:560px){ .tt .pbn{writing-mode:vertical-rl;transform:rotate(180deg)!important;font-size:15px!important;letter-spacing:.05em!important;margin-right:-2px} }
 .tt .pbw>.pb{align-self:center}
 .tt .pbr>svg{width:56px;height:85px;display:block;filter:drop-shadow(0 3px 3px rgba(11,19,34,.4))}
 .ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 8px}
@@ -2501,7 +2514,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
   function drawHomeBests() {
     document.querySelectorAll('.tt[data-go]').forEach(function (b) {
       var k = PB_KEYS[b.dataset.go], v = pbGet(k), el = b.querySelector('.pb b');
-      b.querySelector('.pbr').innerHTML = v == null ? '' : rankBanner(k === 'range' ? rankForRange(v) : rankFor(v));
+      var rk = v == null ? null : (k === 'range' ? rankForRange(v) : rankFor(v)), pbr = b.querySelector('.pbr'), pbn = b.querySelector('.pbn');
+      if (!pbn) { pbn = document.createElement('span'); pbn.setAttribute('aria-hidden', 'true'); pbr.parentNode.insertBefore(pbn, pbr); }
+      pbn.className = 'pbn' + (rk ? ' rk' + RANKS.indexOf(rk) : ''); pbn.textContent = rk ? rk.name : '';
+      pbr.innerHTML = rk ? rankBanner(rk) : '';
       var pg = nextRank(k, v), bar = b.querySelector('.prog .bar'), lab = b.querySelector('.prog small');
       bar.hidden = v == null; bar.firstChild.style.width = Math.round(pg.frac * 100) + '%'; lab.textContent = pg.text;
       if (v == null) { el.textContent = '–'; b.removeAttribute('aria-label'); return; }
