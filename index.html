@@ -1389,10 +1389,36 @@ function scoreSiren(pts) {
 // The reference may be sung an octave away: both notes are moved by the same number of octaves.
 var INTERVAL_NAMES = { 1: 'semitone', 2: 'whole tone', 3: 'minor third', 4: 'major third', 5: 'fourth', 6: 'tritone', 7: 'fifth', 8: 'minor sixth', 9: 'major sixth', 10: 'minor seventh', 11: 'major seventh', 12: 'octave' };
 function intervalName(st) { return INTERVAL_NAMES[Math.abs(Math.round(st))] || Math.abs(Math.round(st)) + ' semitones'; }
-// Voiced readings only, each replaced by the median of itself and its neighbours (drops one-frame
-// glitches but keeps the edge of a jump sharp). `raw` keeps the untouched reading.
+// A flick: a few readings that leap more than 3 semitones away from the line and leap straight back
+// within a tenth of a second (seen on big upward jumps: the line shoots far above the second note for
+// 2 or 3 readings, then carries on from below it). Nobody aims at such a pitch or hears it as a note:
+// it is the detector slipping, or the voice cracking for an instant as it changes register. It is
+// neither drawn nor scored (it used to count as a full overshoot). trClean returns a copy of the
+// samples with those readings set to null. A real overshoot is not touched: it comes back gradually,
+// not in one leap, and a jump itself leaps only once.
+var TR_FLICK = { leap: 3, ms: 100 };
+function trClean(samples) {
+  var out = samples.map(function (s) { return { t: s.t, m: s.m }; }), v = out.filter(function (s) { return s.m != null; });
+  var p = 0, i, j, k;   // p: the last reading that was kept
+  for (i = 1; i < v.length; i++) {
+    var d = v[i].m - v[p].m, dir = d > 0 ? 1 : -1;
+    if (Math.abs(d) <= TR_FLICK.leap) { p = i; continue; }
+    // a leap. Is it a flick: do the readings from here leap back the other way within TR_FLICK.ms?
+    var near = dir * v[i].m, end = -1;   // near: the reading of this stretch that is closest to the line
+    for (j = i + 1; j < v.length && v[j].t - v[i].t <= TR_FLICK.ms; j++) {
+      if (near - dir * v[j].m > TR_FLICK.leap) { end = j; break; }
+      if (dir * v[j].m < near) near = dir * v[j].m;
+    }
+    if (end < 0) { p = i; continue; }
+    for (k = i; k < end; k++) v[k].m = null;
+    i = end - 1;   // v[end] is looked at next, against the same last kept reading
+  }
+  return out;
+}
+// Voiced readings only (flicks left out), each replaced by the median of itself and its neighbours
+// (drops one-frame glitches but keeps the edge of a jump sharp). `raw` keeps the untouched reading.
 function _trSeries(samples) {
-  var v = samples.filter(function (s) { return s.m != null; });
+  var v = trClean(samples).filter(function (s) { return s.m != null; });
   return v.map(function (s, i) {
     var ok = i > 0 && i < v.length - 1 && v[i + 1].t - v[i - 1].t < 90;
     return { t: s.t, m: ok ? median([v[i - 1].m, s.m, v[i + 1].m]) : s.m, raw: s.m };
@@ -1803,7 +1829,7 @@ function toneWords(p) {
   return [colour, body, texture];
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BEAT: SCALE_BEAT, SCALE_LAG: SCALE_LAG, scoreScale: scoreScale, LONG_FULL: LONG_FULL, LONG_DRIFT: LONG_DRIFT, isHighVoice: isHighVoice, comfortZoneOf: comfortZoneOf, voiceTypeFromComfort: voiceTypeFromComfort, comfortNotes: comfortNotes, scoreJump: scoreJump, scoreSlide: scoreSlide, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
+if (typeof module !== 'undefined' && module.exports) module.exports = { trClean: trClean, TR_FLICK: TR_FLICK, SCALE_BEAT: SCALE_BEAT, SCALE_LAG: SCALE_LAG, scoreScale: scoreScale, LONG_FULL: LONG_FULL, LONG_DRIFT: LONG_DRIFT, isHighVoice: isHighVoice, comfortZoneOf: comfortZoneOf, voiceTypeFromComfort: voiceTypeFromComfort, comfortNotes: comfortNotes, scoreJump: scoreJump, scoreSlide: scoreSlide, pickTransitions: pickTransitions, transOctave: transOctave, intervalName: intervalName, LONG_NOTES: LONG_NOTES, toneFrame: toneFrame, toneNote: toneNote, tonePart: tonePart, scoreTone: scoreTone, toneWords: toneWords, TONE_CAL: TONE_CAL, highPass: highPass, SCALES: SCALES, SCALE_SHAPES: SCALE_SHAPES, scaleOffsets: scaleOffsets, pickScale: pickScale, scoreLongTone: scoreLongTone, scoreSiren: scoreSiren, VoiceGate: VoiceGate, voiceBandLevel: voiceBandLevel, harmonicRichness: harmonicRichness, classifyRegister: classifyRegister, heldNoteInfo: heldNoteInfo, tessitura: tessitura, pyinCandidates: pyinCandidates, PitchTracker: PitchTracker, yinDiff: yinDiff, pyinBand: pyinBand, voiceTypeLikelihood: voiceTypeLikelihood, yin: yin, rms: rms, f2m: f2m, m2f: m2f, noteName: noteName, scoreNote: scoreNote, heldNote: heldNote, guessVoiceType: guessVoiceType, median: median };
 
 // ---- App (browser only) ----
 (function () {
@@ -3803,7 +3829,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       await sleep(T.total - T.hold + 170); if (tok !== nt.token) return;   // read the line a moment later, so late corrections count
       var samples = eng.trail.filter(function (s) { return s.t >= t0 && s.t <= t0 + T.total; }).map(function (s) { return { t: s.t - t0, m: s.m }; });
       var r = slide ? scoreSlide(samples, it.a, it.b) : scoreJump(samples, it.a, it.b);
-      nt.res.push(r); nt.rec.push(samples); nt.trial.res = r; nt.trial.samples = samples; ntCards(); ntTarget(it);
+      var shown = trClean(samples);   // the line that stays up: without flicks, like the one that was scored
+      nt.res.push(r); nt.rec.push(shown); nt.trial.res = r; nt.trial.samples = shown; ntCards(); ntTarget(it);
       ntPhase('rest', 2200, 'Scored ' + r.score); $('ntMsg').textContent = ntLine(it, r);
       await sleep(2200); if (tok !== nt.token) return;
     }
@@ -3864,8 +3891,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
     g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
     var prev = null, cl = function (m) { return Math.min(hi, Math.max(lo, m)); };
     if (!o.hide) samples.forEach(function (p) {
-      if (p.m == null || p.t < t0 || p.t > t1) return;   // short gaps (a big jump blurs a few readings) are bridged
-      if (prev && p.t - prev.t < 130) { g.strokeStyle = col({ t: (prev.t + p.t) / 2, m: p.m }); g.beginPath(); g.moveTo(x(prev.t), y(cl(prev.m))); g.lineTo(x(p.t), y(cl(p.m))); g.stroke(); }
+      if (p.m == null || p.t < t0 || p.t > t1) return;   // short gaps (a big jump blurs a few readings, a flick is left out) are bridged
+      if (prev && p.t - prev.t < 150) { g.strokeStyle = col({ t: (prev.t + p.t) / 2, m: p.m }); g.beginPath(); g.moveTo(x(prev.t), y(cl(prev.m))); g.lineTo(x(p.t), y(cl(p.m))); g.stroke(); }
       prev = p;
     });
     if (o.demo != null) {   // the demonstration: the guide lights up behind the playhead
@@ -3895,7 +3922,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SCALE_BE
       if (nt.demo) drawTransit($('cTrans'), { it: it, T: nt.demo.T, demo: Math.min(now - nt.demo.t0, nt.demo.len), note: 'Listen first' });
       else if (tr) { var ear = !nt.practice && !tr.res;   // a test is sung by ear: the line shows once the move is scored
         drawTransit($('cTrans'), { it: it, T: tr.T, res: tr.res, full: true, now: tr.res ? null : now - tr.t0, hide: ear,
-          samples: tr.samples || eng.trail.filter(function (s) { return s.t >= tr.t0; }).map(function (s) { return { t: s.t - tr.t0, m: s.m }; }) }); }
+          samples: tr.samples || trClean(eng.trail.filter(function (s) { return s.t >= tr.t0; }).map(function (s) { return { t: s.t - tr.t0, m: s.m }; })) }); }
       else drawTransit($('cTrans'), { it: it, T: NT[it.kind], note: nt.running ? '' : earMode ? 'Your pitch line shows after each move' : 'Your pitch line is drawn over this guide' });
     }
     var p = nt.phase === 'idle' ? 0 : Math.min(1, (now - nt.ps) / nt.plen);
