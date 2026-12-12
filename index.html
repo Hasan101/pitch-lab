@@ -207,19 +207,25 @@ footer{color:var(--muted);font-size:12px;line-height:1.6}
 .tt .pbr{position:relative;z-index:1}
 .tt .pbn{position:relative;align-self:center;display:flex;align-items:center;padding:11px 6px 11px 26px;margin-right:-6px}
 .tt .pbn:empty{display:none}
+/* the same paint behind the overall rank's name on the profile card; here the banner is on the left, so the stroke is mirrored */
+.profile .top>svg{position:relative;z-index:1}
+.profile .top .opn{position:relative;display:flex;width:fit-content;align-items:center;padding:10px 28px 10px 2px;margin:5px 0 5px -6px}
+.profile .top .opn .br{position:absolute;right:0;top:0;height:100%;width:calc(100% + 46px);transform:scaleX(-1);overflow:visible}
+.profile .top .opn .br path{fill:var(--nb)}
+.profile .top .opn .brv{display:none}
 .tt .pbn .br{position:absolute;left:0;top:0;width:calc(100% + 44px);height:100%;overflow:visible}
 .tt .pbn .brv{display:none}
 .tt .pbn .br path{fill:var(--nb)}
-.tt .pbn i{position:relative;font:400 30px/1 'Metal Mania',var(--display);font-style:normal;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;
+.rkw i{position:relative;font:400 30px/1 'Metal Mania',var(--display);font-style:normal;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;
   background:linear-gradient(180deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 .6px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 var(--ng,0) var(--nc,transparent))}
-.tt .pbn.rk0{--n1:#eef1f5;--n2:#aeb7c4;--nb:#22382c}
-.tt .pbn.rk1{--n1:#ffd9b0;--n2:#d08445;--nb:#472610}
-.tt .pbn.rk2{--n1:#ffffff;--n2:#b4bfcf;--nb:#3c4454}
-.tt .pbn.rk3{--n1:#fff3a6;--n2:#f0a500;--nb:#5e0716}
-.tt .pbn.rk4{--n1:#f2fffd;--n2:#35c9bd;--nb:#0a4044;--ng:5px;--nc:rgba(125,219,210,.8)}
-.tt .pbn.rk5{--n1:#ffffff;--n2:#5aa2ff;--nb:#0f2b78;--ng:7px;--nc:rgba(120,190,255,.95)}
-.tt .pbn.rk6{--n1:#ff5a68;--n2:#b30018;--nb:#050506;--ng:3px;--nc:rgba(255,30,50,.8)}
+.rkw.rk0{--n1:#eef1f5;--n2:#aeb7c4;--nb:#22382c}
+.rkw.rk1{--n1:#ffd9b0;--n2:#d08445;--nb:#472610}
+.rkw.rk2{--n1:#ffffff;--n2:#b4bfcf;--nb:#3c4454}
+.rkw.rk3{--n1:#fff3a6;--n2:#f0a500;--nb:#5e0716}
+.rkw.rk4{--n1:#f2fffd;--n2:#35c9bd;--nb:#0a4044;--ng:5px;--nc:rgba(125,219,210,.8)}
+.rkw.rk5{--n1:#ffffff;--n2:#5aa2ff;--nb:#0f2b78;--ng:7px;--nc:rgba(120,190,255,.95)}
+.rkw.rk6{--n1:#ff5a68;--n2:#b30018;--nb:#050506;--ng:3px;--nc:rgba(255,30,50,.8)}
 @media (max-width:560px){
   .tt .pbn{writing-mode:vertical-rl;transform:rotate(180deg);padding:20px 8px 6px 0;margin:-3px -4px 0 0;align-self:flex-start}
   .tt .pbn i{font-size:16px;letter-spacing:.05em}
@@ -2503,7 +2509,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
     var done = have.length + (rangeBest != null ? 1 : 0), total = SCORED.length + 1;
     if (done === total) { // the overall rank appears only once every test has a result
       var avg = Math.round(mean(have.map(pbGet))), r = rankFor(avg);
-      top = rankBanner(r) + '<div><small>Overall rank</small><b>' + r.name + '</b><p>Average of your best scores: <strong>' + avg + '</strong></p></div>';
+      top = rankBanner(r) + '<div><small>Overall rank</small><span class="opn rkw rk' + RANKS.indexOf(r) + '">' + BRUSH + '<i>' + r.name + '</i></span><p>Average of your best scores: <strong>' + avg + '</strong></p></div>';
     } else if (done) top = '<div><small>Overall rank</small><b>' + done + ' of ' + total + ' tests done</b><p>Complete all ' + total + ' tests to get your overall rank.</p></div>';
     else top = '<div><small>Your voice</small><b>Welcome</b><p>' + (voiceTypeFor() ? 'Your voice type is set, so the tests use notes that fit you.' : 'Start with Voice Type. It finds your voice type and sets the notes the tests use.') + ' Complete all ' + total + ' tests to get your overall rank.</p></div>';
     var vt = voiceTypeFor(), picked = chosenVoice(), comfort = comfortRange(), tone = store.get('pitchlab.tone');
@@ -2537,7 +2543,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
       var k = PB_KEYS[b.dataset.go], v = pbGet(k), el = b.querySelector('.pb b');
       var rk = v == null ? null : (k === 'range' ? rankForRange(v) : rankFor(v)), pbr = b.querySelector('.pbr'), pbn = b.querySelector('.pbn');
       if (!pbn) { pbn = document.createElement('span'); pbn.setAttribute('aria-hidden', 'true'); pbr.parentNode.insertBefore(pbn, pbr); }
-      pbn.className = 'pbn' + (rk ? ' rk' + RANKS.indexOf(rk) : ''); pbn.innerHTML = rk ? BRUSH + '<i>' + rk.name + '</i>' : '';
+      pbn.className = 'pbn rkw' + (rk ? ' rk' + RANKS.indexOf(rk) : ''); pbn.innerHTML = rk ? BRUSH + '<i>' + rk.name + '</i>' : '';
       pbr.innerHTML = rk ? rankBanner(rk) : '';
       var pg = nextRank(k, v), bar = b.querySelector('.prog .bar'), lab = b.querySelector('.prog small');
       bar.hidden = v == null; bar.firstChild.style.width = Math.round(pg.frac * 100) + '%'; lab.textContent = pg.text;
