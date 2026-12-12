@@ -2337,23 +2337,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
     var hex = function (cy, R, sheen) { // rim, dark plate, soft sheen on the top half
       var ri = R - 10, w = ri * 0.866;
       return '<polygon points="' + hexPts(cy, R) + '" fill="' + C.rim + '"/><polygon points="' + hexPts(cy, ri) + '" fill="' + C.plate + '"/>'
-        + '<polygon points="60,' + f1(cy - ri) + ' ' + f1(60 + w) + ',' + f1(cy - ri / 2) + ' ' + f1(60 + w) + ',' + cy + ' ' + f1(60 - w) + ',' + cy + ' ' + f1(60 - w) + ',' + f1(cy - ri / 2) + '" fill="' + (sheen || '#fff') + '" fill-opacity="' + (sheen ? 0.14 : 0.08) + '"/>'
-        + '<polygon points="' + hexPts(cy, R - 1) + '" fill="none" stroke="' + C.hi + '" stroke-opacity=".45" stroke-width="1.2" stroke-linejoin="round"/>'
-        + '<polygon points="' + hexPts(cy, ri) + '" fill="none" stroke="' + C.ink + '" stroke-width="1.5" stroke-linejoin="round"/>'
-        + '<polygon points="' + hexPts(cy, ri - 5) + '" fill="none" stroke="' + C.rim + '" stroke-opacity=".5" stroke-width="1" stroke-linejoin="round"/>'
-        + (k >= 1 && k < 6 ? rivets(cy, R - 5) : '');
-    };
-    var rivets = function (cy, R) { // a small stud on each corner of the rim
-      var s = '';
-      for (var i = 0; i < 6; i++) { var a = -Math.PI / 2 + i * Math.PI / 3; s += '<circle cx="' + f1(60 + R * Math.cos(a)) + '" cy="' + f1(cy + R * Math.sin(a)) + '" r="1.9" fill="' + C.hi + '" stroke="' + C.ink + '" stroke-width=".8"/>'; }
-      return s;
-    };
-    var spark = function (x, y, r) { // a four-point sparkle
-      var q = f1(r * 0.28);
-      return '<path d="M' + x + ' ' + f1(y - r) + ' L' + f1(x + q) + ' ' + f1(y - q) + ' L' + f1(x + r) + ' ' + y + ' L' + f1(x + q) + ' ' + f1(y + q) + ' L' + x + ' ' + f1(y + r) + ' L' + f1(x - q) + ' ' + f1(y + q) + ' L' + f1(x - r) + ' ' + y + ' L' + f1(x - q) + ' ' + f1(y - q) + ' Z" fill="' + C.hi + '"/>';
-    };
-    var ticks = function (cy, y) { // short engraved lines above and below the bars
-      return '<path d="M52 ' + f1(cy - y) + ' H68 M52 ' + f1(cy + y) + ' H68" fill="none" stroke="' + C.rim + '" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>';
+        + '<polygon points="60,' + f1(cy - ri) + ' ' + f1(60 + w) + ',' + f1(cy - ri / 2) + ' ' + f1(60 + w) + ',' + cy + ' ' + f1(60 - w) + ',' + cy + ' ' + f1(60 - w) + ',' + f1(cy - ri / 2) + '" fill="' + (sheen || '#fff') + '" fill-opacity="' + (sheen ? 0.14 : 0.08) + '"/>';
     };
     var bars = function (cy, hs, bw, step) { // sound bars centred on (60, cy)
       var s = '', x0 = 60 - (hs.length - 1) * step / 2 - bw / 2;
@@ -2365,23 +2349,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
     };
     var pl = function (pts, fill) { return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + C.ink + '" stroke-width="2" stroke-linejoin="round"/>'; };
     var o = '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="scale(.8333)">';
-    if (k === 0) o += hex(60, 46) + ticks(60, 24) + bars(60, [14, 28, 14], 6, 12);
-    else if (k === 1) o += hex(60, 46) + ticks(60, 27) + bars(60, [22, 40, 22], 7, 12.5);
-    else if (k === 2) o += '<polygon points="' + hexPts(60, 54) + '" fill="none" stroke="' + C.rim + '" stroke-width="2.5" stroke-linejoin="round"/>' + hex(60, 46) + ticks(60, 28) + bars(60, [12, 28, 44, 28, 12], 6, 10) + spark(60, 8, 4);
-    else if (k === 3) o += '<path d="M40 34 L35 6 L49 16 L60 3 L71 16 L85 6 L80 34 Z" fill="' + C.hi + '" stroke="' + C.ink + '" stroke-width="2" stroke-linejoin="round"/>' + '<path d="M41 28 H79" fill="none" stroke="' + C.ink + '" stroke-width="1.5"/><circle cx="60" cy="20" r="3" fill="#e23b4e" stroke="' + C.ink + '" stroke-width="1"/><circle cx="47" cy="23" r="2" fill="' + C.rim + '" stroke="' + C.ink + '" stroke-width=".8"/><circle cx="73" cy="23" r="2" fill="' + C.rim + '" stroke="' + C.ink + '" stroke-width=".8"/>' + hex(63, 43) + ticks(63, 25) + bars(63, [12, 26, 40, 26, 12], 6, 9);
+    if (k === 0) o += hex(60, 46) + bars(60, [14, 28, 14], 6, 12);
+    else if (k === 1) o += hex(60, 46) + bars(60, [22, 40, 22], 7, 12.5);
+    else if (k === 2) o += '<polygon points="' + hexPts(60, 54) + '" fill="none" stroke="' + C.rim + '" stroke-width="2.5" stroke-linejoin="round"/>' + hex(60, 46) + bars(60, [12, 28, 44, 28, 12], 6, 10);
+    else if (k === 3) o += '<path d="M40 34 L35 6 L49 16 L60 3 L71 16 L85 6 L80 34 Z" fill="' + C.hi + '" stroke="' + C.ink + '" stroke-width="2" stroke-linejoin="round"/>' + hex(63, 43) + bars(63, [12, 26, 40, 26, 12], 6, 9);
     else if (k === 4) o += arc(16, 42, 9) + hex(62, 42) + bars(62, [10, 24, 38, 24, 10], 6, 9)
-      + pl('60,4 68,13 60,25 52,13', C.hi) + '<polygon points="60,4 60,25 52,13" fill="' + C.rim + '" fill-opacity=".45"/><path d="M52 13 H68" fill="none" stroke="' + C.ink + '" stroke-width="1.2"/>'
-      + spark(38, 14, 4) + spark(82, 14, 4) + pl('60,101 65,107 60,114 55,107', C.rim);
+      + pl('60,4 68,13 60,25 52,13', C.hi) + '<polygon points="60,4 60,25 52,13" fill="' + C.rim + '" fill-opacity=".45"/>';
     else if (k === 5) o += arc(18, 44, 8) + hex(60, 42)
       + '<path d="M60 28 V92 M32.3 44 L87.7 76 M87.7 44 L32.3 76" fill="none" stroke="' + C.rim + '" stroke-opacity=".35" stroke-width="1.5"/>'
       + bars(60, [10, 24, 40, 24, 10], 6, 8.5)
       + pl('52,6 68,6 74,13 60,26 46,13', C.hi) + '<path d="M46 13 H74 M56 13 L60 26 L64 13" fill="none" stroke="' + C.ink + '" stroke-width="1.5" stroke-linejoin="round"/>'
-      + pl('60,96 67,104 60,116 53,104', C.rim) + spark(34, 12, 5) + spark(86, 12, 5) + spark(30, 104, 3.5) + spark(90, 104, 3.5);
+      + pl('60,96 67,104 60,116 53,104', C.rim);
     else {
       ['40,32 33,2 49,15 60,0 71,15 87,2 80,32', '28,40 12,31 19,49 10,57 20,66 14,79 28,84', '92,40 108,31 101,49 110,57 100,66 106,79 92,84', '52,98 60,119 68,98'].forEach(function (p) { o += pl(p, C.plate); });
-      o += hex(60, 44, C.rim) + '<path d="M32 60 H40 L45 46 L52 76 L60 32 L68 88 L75 46 L80 60 H88" fill="none" stroke="' + C.hi + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
-        + '<circle cx="60" cy="14" r="3" fill="' + C.hi + '"/><circle cx="46" cy="21" r="2" fill="' + C.rim + '"/><circle cx="74" cy="21" r="2" fill="' + C.rim + '"/><path d="M41 27 H79" fill="none" stroke="' + C.rim + '" stroke-width="1.5"/>'
-        + '<path d="M60 101 V112" fill="none" stroke="' + C.rim + '" stroke-width="1.5" stroke-linecap="round"/>';
+      o += hex(60, 44, C.rim) + '<path d="M32 60 H40 L45 46 L52 76 L60 32 L68 88 L75 46 L80 60 H88" fill="none" stroke="' + C.hi + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
     }
     return o + '</g></svg>';
   }
@@ -2419,7 +2400,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { trClean:
     // gem at the tip for Platinum and up
     if (k >= 4) { var ty = k === 4 ? 128 : k === 5 ? 130 : 132; o += '<path d="M50 ' + (ty - 7) + ' L56 ' + ty + ' L50 ' + (ty + 7) + ' L44 ' + ty + ' Z" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><path d="M50 ' + (ty - 7) + ' L56 ' + ty + ' L50 ' + ty + ' Z" fill="#fff" opacity=".6"/>'; }
     // hanging rod with end knobs
-    o += '<rect x="3" y="6" width="94" height="8" rx="4" fill="' + ['#5b4636', '#5b4636', '#5b4636', '#e3a92a', '#5fcfc6', '#7fbfff', '#060607'][k] + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><circle cx="4" cy="10" r="5" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><circle cx="96" cy="10" r="5" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>';
+    o += '<rect x="3" y="6" width="94" height="8" rx="4" fill="' + ['#5b4636', '#b06a35', '#aab5c5', '#e3a92a', '#5fcfc6', '#7fbfff', '#060607'][k] + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><circle cx="4" cy="10" r="5" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/><circle cx="96" cy="10" r="5" fill="' + t + '" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>';
     // the badge itself
     o += rankBadge(r).replace('<svg viewBox="0 0 100 100"', '<svg x="8" y="16" width="84" height="84" viewBox="0 0 100 100"');
     return o + '</svg>';
